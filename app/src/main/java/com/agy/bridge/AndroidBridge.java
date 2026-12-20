@@ -106,6 +106,16 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public boolean setAccent(String preset) {
+        return themeBridge.setAccent(preset);
+    }
+
+    @JavascriptInterface
+    public String getAccent() {
+        return themeBridge.getAccent();
+    }
+
+    @JavascriptInterface
     public boolean isDesktopMode() {
         return ui.isDesktopMode();
     }

@@ -153,7 +153,7 @@
       "id": "UX-22",
       "priority": 22,
       "title": "Native Status/Nav Bar Accent Sync with Aero Palettes",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Add safe optional accent bar color sync in ThemeBridge/ActivityPainter so selecting Aero Midnight / Emerald Terminal / Amber Dusk / Rose Quartz subtly harmonizes Android system bars without flashing or breaking Light mode."
     },
     {

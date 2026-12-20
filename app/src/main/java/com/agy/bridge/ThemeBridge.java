@@ -1,5 +1,6 @@
 package com.agy.bridge;
 
+import com.agy.theme.ThemeColors;
 import com.agy.theme.ThemeManager;
 
 /** Theme get/set exposed to the Web UI. */
@@ -32,5 +33,13 @@ public final class ThemeBridge {
     /** Effective persisted theme as "light"/"dark" (system mode resolved). */
     public String getTheme() {
         return theme != null ? theme.getTheme() : "dark";
+    }
+
+    public boolean setAccent(String preset) {
+        return theme != null && theme.setAccent(preset);
+    }
+
+    public String getAccent() {
+        return theme != null ? theme.getAccent() : ThemeColors.ACCENT_MIDNIGHT;
     }
 }

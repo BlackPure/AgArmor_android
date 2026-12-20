@@ -11,11 +11,13 @@ public final class ThemeController {
     private final Context appContext;
     private Context currentContext;
     private int mode;
+    private volatile String accent;
 
     public ThemeController(Context context) {
         this.appContext = context.getApplicationContext();
         this.currentContext = context;
         this.mode = ThemePrefs.load(this.appContext);
+        this.accent = ThemePrefs.loadAccent(this.appContext);
     }
 
     public void updateContext(Context context) {
@@ -26,6 +28,35 @@ public final class ThemeController {
 
     public int mode() {
         return mode;
+    }
+
+    public String accent() {
+        return accent;
+    }
+
+    public boolean setAccent(String raw) {
+        if (!ThemeColors.isValidAccent(raw)) {
+            return false;
+        }
+        final String normalized = ThemeColors.normalizeAccent(raw);
+        boolean unchanged = normalized.equals(this.accent);
+        this.accent = normalized;
+        ThemePrefs.saveAccent(appContext, normalized);
+        if (unchanged) {
+            return true;
+        }
+        final Activity activity = currentContext instanceof Activity
+                ? (Activity) currentContext : null;
+        if (activity != null) {
+            final boolean dark = isDark();
+            MainThreadPost.post(new Runnable() {
+                @Override
+                public void run() {
+                    ActivityPainter.apply(activity, dark, normalized);
+                }
+            });
+        }
+        return true;
     }
 
     public void setMode(int newMode) {
@@ -58,10 +89,11 @@ public final class ThemeController {
                 ? (Activity) currentContext : null;
         if (activity != null) {
             final boolean dark = isDark();
+            final String currentAccent = this.accent;
             MainThreadPost.post(new Runnable() {
                 @Override
                 public void run() {
-                    ActivityPainter.apply(activity, dark);
+                    ActivityPainter.apply(activity, dark, currentAccent);
                 }
             });
         }
@@ -86,10 +118,11 @@ public final class ThemeController {
         final Activity activity = currentContext instanceof Activity
                 ? (Activity) currentContext : null;
         if (activity != null) {
+            final String currentAccent = this.accent;
             MainThreadPost.post(new Runnable() {
                 @Override
                 public void run() {
-                    ActivityPainter.apply(activity, dark);
+                    ActivityPainter.apply(activity, dark, currentAccent);
                 }
             });
         }

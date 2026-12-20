@@ -27,6 +27,8 @@
 
   function lsGet(k) { try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (_) { return null; } }
   function lsSet(k, v) { try { if (window.localStorage) window.localStorage.setItem(k, String(v)); } catch (_) {} }
+  function syncNativeAccent(preset) { try { if (window.Android && typeof window.Android.setAccent === 'function') window.Android.setAccent(preset); } catch (_) {} }
+  function readNativeAccent() { try { return (window.Android && typeof window.Android.getAccent === 'function') ? window.Android.getAccent() : null; } catch (_) { return null; } }
   function haptic(kind) { try { if (window.__agHaptics && typeof window.__agHaptics.trigger === 'function') window.__agHaptics.trigger(kind || 'tick'); } catch (_) {} }
   function cleanInt(v) { var n = parseInt(v, 10); return isFinite(n) && n >= 0 ? n : 0; }
   function setPressed(node, on) { if (node) node.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -218,6 +220,7 @@
     var valid = normalizePreset(id); currentPreset = valid;
     if (document.documentElement) document.documentElement.setAttribute('data-aero-accent', valid);
     if (persist !== false) lsSet(STORAGE_KEY, valid);
+    syncNativeAccent(valid);
     refreshUi(); return valid;
   }
   function getPreset() { return currentPreset; }
@@ -324,7 +327,9 @@
   }
 
   injectStyles();
-  setPreset(lsGet(STORAGE_KEY), false);
+  var initPreset = lsGet(STORAGE_KEY);
+  if (!initPreset || !String(initPreset).replace(/^\s+|\s+$/g, '')) initPreset = readNativeAccent();
+  setPreset(initPreset, false);
   window.addEventListener('storage', function (ev) { if (ev && ev.key === STORAGE_KEY) setPreset(ev.newValue, false); }, { passive: true });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'hidden' && watchedOverlay && watchedOverlay.classList && watchedOverlay.classList.contains('ag-open')) refreshUi();
