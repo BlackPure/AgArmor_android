@@ -1,41 +1,39 @@
-# UX-12 Spec: In-Chat Search & Message Jump Bar (`chat_search.js`)
+# UX-13: Reading Progress Hairline & Top Header Depth (`reading_bar.js`)
 
-## Objective
-Add a lightweight, frosted floating in-chat search bar (`#aero-chat-search`) for one-handed mobile message lookup, live match highlighting, prev/next jumping, and clean DOM restoration on close.
+## Goal
+Add an ultra-subtle 2px frosted gradient scroll-progress hairline and soft top-edge scroll-depth veil along the top edge of active chat conversations. Reveals smoothly during scrolling, updates at 60fps via `transform: scaleX(...)` without layout thrash, and fades out automatically when idle.
 
-## Files to Create / Edit
-1. **Create `web/src/patches/chat_search.js`** (pure ES5 IIFE, <=340 lines, trailing LF).
-2. **Edit `web/src.manifest`**: append `bundle iife patches/chat_search.js` + `src/patches/chat_search.js` right after `patches/layout_harmony.js`.
-3. **Edit `web/index.html`**: load `<script src="./generated/patches/chat_search.js"></script>` right after `layout_harmony.js` and strictly before `bridge.core.js`.
-4. **Edit `web/src/patches/control_sheet.js`**: add one compact `Find in Chat` button row (`ag-sh-btn` / `ag-ctrl-card`) that calls `closeSheet()` then `window.__agChatSearch.open()` (guarded with `typeof` check; haptic `'tick'`).
-5. **Edit `web/src/patches/swipe_nav.js`**: add `#aero-chat-search` to `BLOCKED_SEL` so edge swipes never hijack search input or button taps.
-6. **Edit `web/src/patches/layout_harmony.js`**: add `--aero-z-search: 2147482992` (`Z_SCALE.search`) between `#aero-pill` (`2147482990`) and `#aero-toast` (`2147482995`), and bind `#aero-chat-search{z-index:var(--aero-z-search);}`.
-
-*Do NOT edit `web/main.js`, `tools/agarmor_harness.py`, `armor/**`, `app/src/main/java/com/agy/oauth/**`, or `Core*` files. NEVER run `pm install`.*
+## Files to Create / Edit (Strict Scope)
+1. **Create** `web/src/patches/reading_bar.js` (pure ES5 IIFE, <=250 lines, trailing LF).
+2. **Edit** `web/src.manifest` — register `bundle iife patches/reading_bar.js` / `src/patches/reading_bar.js` immediately after `patches/chat_search.js`.
+3. **Edit** `web/index.html` — add `<script src="./generated/patches/reading_bar.js"></script>` immediately after `./generated/patches/chat_search.js` and strictly before `./generated/bridge.core.js`.
+4. **Edit** `web/src/patches/layout_harmony.js` — add `readingBar: 2147482988` to `Z_SCALE`, declare `--aero-z-reading-bar:2147482988;`, and bind `#aero-reading-bar,#aero-reading-bar-depth{z-index:var(--aero-z-reading-bar);}` (sits below `#aero-conn-pill` `2147482989` and `#aero-pill` `2147482990`, above `#aero-swipe-hint` `2147482986`).
+5. **Do NOT touch:** `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/**`, `armor/**`, `web/main.js`, `.evoforge/prd.json`, or run `pm install`.
 
 ## Guards & Runtime Contract
-- Idempotency guard: `if (window.__AG_CHAT_SEARCH__) return; window.__AG_CHAT_SEARCH__ = true;`
-- Single DOM/style guards: `#aero-chat-search-style` and `#aero-chat-search` (`role="search"`, `aria-label="Search conversation"`, `aria-hidden` synced).
-- Public API: `window.__agChatSearch = { installed: true, open, close, toggle, isOpen, find, next, prev, clear, getState }`.
-- Triggers: Control Sheet button, `Ctrl+F` / `Cmd+F` (`keydown` handler, skips if inside `.monaco-editor`/`.xterm`, calls `ev.preventDefault()` and opens/focuses input), `Escape` closes bar when open, `Enter` = next match, `Shift+Enter` = prev match.
-- Pure ES5 only (no `const`/`let`/arrows/`class`/template literals/`for-of`/`async`/optional chaining). Zero `innerHTML`, `setInterval`, `fetch` overrides, or persistent `MutationObserver`.
-- Performance hygiene: 140ms debounce on input; minimum 2 chars before scanning; cap highlights at `MAX_HITS = 250` (display `250+` when capped). Use `TreeWalker(NodeFilter.SHOW_TEXT)` scoped to active chat root (`main`, `[role="main"]`, or `document.body` fallback). Exclude `aside`, `[data-sidebar]`, `script`, `style`, `noscript`, `input`, `textarea`, `select`, `[contenteditable]`, `#aero-*`, `[data-aero-code-bar]`, `[data-aero-code-expand]`, `.monaco-editor`, `.xterm`, `.aero-search-hit`.
-- Auto-expand/unhide safety: if a match sits inside a collapsed `code_ux.js` `<pre>`, do not throw; scroll nearest scrollable ancestor cleanly (`scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })`).
-- Clean teardown: `clearHighlights()` unwraps every `<mark class="aero-search-hit">` back to its text node and calls `parent.normalize()` on query clear, input <2 chars, or close. Do not leave stale marks in DOM.
-- Accessibility: explicit `type="button"` and `aria-label` on Prev/Next/Clear/Close controls, `min-width: 36px; min-height: 36px` touch targets, `aria-live="polite"` match counter (`0/0`, `2/14`, `1/250+`), restore focus to `lastFocused` on close.
-- Haptics: optional `window.__agHaptics.trigger('tick')` on nav/open/close and `'light'` on match wrap-around.
+- **Idempotency guard:** `if (window.__AG_READING_BAR__) return; window.__AG_READING_BAR__ = true;`
+- **Singleton IDs:** `<style id="aero-reading-bar-style">`, track `<div id="aero-reading-bar" aria-hidden="true">` with inner `<div id="aero-reading-bar-fill">`, and top-edge veil `<div id="aero-reading-bar-depth" aria-hidden="true">`. All use `pointer-events: none;`.
+- **Public API:** `window.__agReadingBar = { installed: true, getProgress: fn, isVisible: fn, isDepthActive: fn, refresh: fn, hide: fn };`
+- **Scroller detection:** mirror `scroll_fab.js` exclusion rules (`aside, [data-sidebar], pre, code, .monaco-editor, .xterm, .cm-editor, [role="menu"], [role="listbox"], [role="dialog"], #aero-steps-card, #aero-steps-list, #aero-toast, #aero-sheet-overlay, #aero-chat-search`), `MIN_CLIENT_HEIGHT = 200`, `MIN_SCROLL_RANGE = 160`, and `overflowY` check (`auto|scroll|overlay`). Reject `document.documentElement` / `document.body`.
+- **Motion & idle fade:** capture-phase passive `scroll` listener + passive `resize`, `popstate`, `visualViewport.resize`, and `visibilitychange` listeners; batch DOM/layout reads into a single `requestAnimationFrame` callback. Progress `p = clamp(scrollTop / (scrollHeight - clientHeight), 0, 1)`. Update `#aero-reading-bar-fill` exclusively via `style.transform = 'scaleX(' + p.toFixed(4) + ')'` (`transform-origin: left center`). Add `.ag-active` on scroll and remove after `IDLE_MS = 1100` via a single resettable `setTimeout` (no `setInterval`). Toggle `.ag-depth` on `#aero-reading-bar-depth` when `scrollTop > 12` (clear at `<= 4`). Clear timers and hide when `document.visibilityState === 'hidden'` or active scroller disconnects.
+- **Safety / Mali GPU rules:** pure ES5 only (`var`, `function`, no arrow/let/const/class/template/async/for-of/optional chaining/nullish coalescing), zero `innerHTML`/`outerHTML`, zero `setInterval`, zero `fetch` overrides, zero `preventDefault`, zero `backdrop-filter`, zero `translateZ`, zero permanent `will-change`, zero redundant `MutationObserver`.
 
-## Layout & Theme Styling
-- Position: `position: fixed; top: calc(var(--aero-safe-top, max(10px, env(safe-area-inset-top))) + 4px); left: var(--aero-safe-left, 12px); right: var(--aero-safe-right, 12px); max-width: 440px; margin: 0 auto; z-index: var(--aero-z-search, 2147482992);`
-- Responsive 360px-430px: single compact row (`border-radius: 16px`, `padding: 6px 8px`, `gap: 4px`, flex input `min-width: 0; font-size: 14px` to avoid mobile auto-zoom), `touch-action: manipulation`, `backdrop-filter: blur(16px) saturate(145%)` strictly on `#aero-chat-search` only (never on `<mark>`). Zero `translateZ`/`will-change` on marks or rows.
-- Dark mode (`html:not(.light)` / `html.dark`): bar `rgba(15,23,44,0.92)`, border `1px solid rgba(147,183,255,0.28)`, text `#edf3ff`, muted `#8fa6cf`, shadow `0 10px 28px rgba(4,8,20,0.52)`; hit mark `background: rgba(125,166,255,0.26); color: inherit; border-radius: 3px;`; active hit `background: rgba(242,166,200,0.52); outline: 1.5px solid #f2a6c8; color: #fff;`; focus-visible `outline: 2px solid #7da6ff; outline-offset: 2px;`.
-- Light mode (`html.light`): bar `rgba(255,255,255,0.95)`, border `1px solid rgba(15,23,42,0.14)`, text `#0f172a`, muted `#475569`, shadow `0 8px 24px rgba(15,23,42,0.14)`; hit mark `background: rgba(2,132,199,0.20); color: inherit; border-radius: 3px;`; active hit `background: rgba(2,132,199,0.42); outline: 1.5px solid #0284c7; color: #0f172a;`; focus-visible `outline: 2px solid #0284c7; outline-offset: 2px;`.
-- Reduced motion: gate open/close opacity+transform transition to `@media (prefers-reduced-motion: no-preference)`; force `transition: none !important` under `reduce`.
+## Styling — Dark & Light Modes + Safe Area + A11y
+- **Positioning:** `#aero-reading-bar` fixed at `top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 2px; opacity: 0;`. `#aero-reading-bar-depth` fixed at `top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 18px; opacity: 0;`.
+- **Dark mode (`html:not(.light)`, `html.dark`):**
+  - Fill: `linear-gradient(90deg, #7da6ff 0%, #ae9aff 52%, #f2a6c8 100%)` with subtle `box-shadow: 0 0 8px rgba(125,166,255,0.45)`.
+  - Depth veil: `linear-gradient(180deg, rgba(11,16,32,0.58) 0%, rgba(11,16,32,0.18) 58%, rgba(11,16,32,0) 100%)` + `border-top: 1px solid rgba(147,183,255,0.14)`.
+- **Light mode (`html.light`):**
+  - Fill: `linear-gradient(90deg, #0284c7 0%, #6366f1 55%, #ec4899 100%)` with subtle `box-shadow: 0 0 6px rgba(2,132,199,0.28)`.
+  - Depth veil: `linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.24) 58%, rgba(255,255,255,0) 100%)` + `border-top: 1px solid rgba(15,23,42,0.08)`.
+- **Reduced motion:** `@media (prefers-reduced-motion: no-preference)` applies `opacity 240ms cubic-bezier(.22,1,.36,1)` on bar/depth and `transform 80ms linear` on fill; `@media (prefers-reduced-motion: reduce)` forces `transition: none !important`.
+- **Accessibility:** Both elements are purely decorative (`aria-hidden="true"`, `pointer-events: none`), never steal focus, and stay outside tab order.
 
 ## Acceptance Checks
-1. `web/src/patches/chat_search.js` exists (pure ES5 IIFE, <=340 lines, trailing LF) with `__AG_CHAT_SEARCH__`, `#aero-chat-search-style`, `#aero-chat-search`, and full `window.__agChatSearch` API.
-2. Registered in `web/src.manifest` and `web/index.html` after `layout_harmony.js` and strictly before `bridge.core.js`; generated bundles match sources (harness trailing-LF convention).
-3. `control_sheet.js` exposes a guarded `Find in Chat` action that closes the sheet and opens `#aero-chat-search`; `swipe_nav.js` excludes `#aero-chat-search`; `layout_harmony.js` defines `--aero-z-search: 2147482992`.
-4. Live `TreeWalker` highlighting respects exclusions, caps at `250`, supports `Enter`/`Shift+Enter`/`Escape`/`Ctrl+F`, and restores normalized text nodes cleanly with zero leftover `<mark>` tags on close/clear.
-5. Both dark and light frosted palettes, 360px-430px single-row mobile fit, ARIA attributes, and `prefers-reduced-motion` rules are present; zero `innerHTML`/`setInterval`/`fetch` overrides or `backdrop-filter` on `<mark>`.
-6. `python3 tools/agarmor_harness.py check` exits 0 with all JS bundles valid, APK v2/v3 verified on disk, `METRIC` >= 100.0 (capped at 100.0), zero `do_not_touch` edits, and zero `pm install` calls.
+1. `web/src/patches/reading_bar.js` exists, <=250 lines, trailing LF, pure ES5 with balanced JS/CSS delimiters, idempotent `window.__AG_READING_BAR__` guard, `#aero-reading-bar-style`, `#aero-reading-bar`, `#aero-reading-bar-fill`, `#aero-reading-bar-depth`, and `window.__agReadingBar` API.
+2. Registered in `web/src.manifest` and loaded in `web/index.html` right after `chat_search.js` and strictly before `bridge.core.js`.
+3. `web/src/patches/layout_harmony.js` registers `--aero-z-reading-bar: 2147482988` (`Z_SCALE.readingBar`) with zero overlap against `#aero-pill`, `#aero-conn-pill`, `#aero-chat-search`, and `#aero-steps-card` on 360px-430px viewports.
+4. Both dark (`html:not(.light)`/`html.dark`) and light (`html.light`) gradients, top-edge depth veils, `env(safe-area-inset-top, 0px)`, and `prefers-reduced-motion` rules are present; zero `backdrop-filter`/`translateZ`/`will-change`/`setInterval`/`innerHTML`/`fetch` overrides.
+5. `git status` shows only expected EvoForge/web files (no `do_not_touch`, no `prd.json` edits, no `pm install`).
+6. `python3 tools/agarmor_harness.py check` exits `0`, verifies all web bundles (21 bundles) and signed APK on disk, with `METRIC` non-decreasing (`100.0`).
+

@@ -90,7 +90,7 @@
       "id": "UX-13",
       "priority": 13,
       "title": "Reading Progress Hairline & Top Header Depth (reading_bar.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/reading_bar.js (guard __AG_READING_BAR__) rendering an ultra-subtle 2px frosted gradient scroll-progress hairline along the top edge of active conversations that smoothly fades out when idle."
     },
     {
