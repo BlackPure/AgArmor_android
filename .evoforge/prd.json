@@ -27,7 +27,7 @@
       "id": "UX-04",
       "priority": 4,
       "title": "Native Android Haptic Bridge + Web Haptics (haptics.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Add safe @JavascriptInterface haptic(String style) to AndroidBridge.java (light/medium/success/tick using VibrationEffect/HapticFeedback) and web/src/patches/haptics.js (guard __AG_HAPTICS__) wiring tactile feedback into swipe threshold, copy, and key taps."
     },
     {

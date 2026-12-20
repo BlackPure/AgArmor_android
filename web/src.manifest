@@ -71,3 +71,6 @@ src/patches/code_ux.js
 
 bundle iife patches/scroll_fab.js
 src/patches/scroll_fab.js
+
+bundle iife patches/haptics.js
+src/patches/haptics.js
