@@ -139,7 +139,7 @@
       "id": "UX-20",
       "priority": 20,
       "title": "Markdown Tables, Callouts & Blockquotes Mobile Polish (markdown_polish.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/markdown_polish.js (guard __AG_MARKDOWN_POLISH__) adding responsive touch-scrollable wrappers with subtle edge-fade gradients for wide tables, frosted styled blockquotes/callouts, and refined inline code & list rhythm."
     },
     {
