@@ -55,7 +55,7 @@
       "id": "UX-08",
       "priority": 8,
       "title": "Swipe Gesture Physics, Title Hint & Haptics",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Upgrade web/src/patches/swipe_nav.js with aero-swipe-trail visual curve, aero-swipe-haptic trigger on threshold cross, and remembered conversation label hint on right->left swipe back."
     },
     {

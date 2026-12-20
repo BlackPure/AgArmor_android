@@ -1,52 +1,46 @@
-# UX-07 — Quick Starter Prompt Chips (`quick_chips.js`)
+# UX-08 — Swipe Gesture Physics, Title Hint & Haptics
 
-## Objective
-Add collapsible horizontal frosted starter prompt chips (`#aero-quick-chips`) above the composer on empty/home views so Maker can drop common engineering prompts into the input with one thumb tap, without touching `web/main.js` or interfering with Lexical/textarea typing.
+## Goal
+Upgrade `web/src/patches/swipe_nav.js` with an elastic rubber-band drag curve, an edge-anchored SVG `aero-swipe-trail` visual curve, threshold-cross `aero-swipe-haptic` feedback, and a remembered conversation label hint when swiping right-to-left back into a prior chat.
 
-## Files to Create / Edit
-- **Create** `web/src/patches/quick_chips.js` (pure ES5 IIFE, <=320 lines, trailing LF).
-- **Edit** `web/src.manifest`: append `bundle iife patches/quick_chips.js` and `src/patches/quick_chips.js` immediately after `patches/composer_polish.js`.
-- **Edit** `web/index.html`: add `<script src="./generated/patches/quick_chips.js"></script>` immediately after `./generated/patches/composer_polish.js` and strictly before `./generated/bridge.core.js`.
-- **Generated** (via harness build): `web/generated/patches/quick_chips.js`.
-- **Do NOT touch**: `tools/agarmor_harness.py`, `tools/debug.keystore`, `tools/android.jar`, `tools/r8.jar`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`, `.evoforge/prd.json`. Never run `pm install`.
+## Files
+- **Edit:** `web/src/patches/swipe_nav.js` (pure ES5 IIFE, keep strictly **<350 lines** by tightening multi-line boilerplate cleanly without minifying).
+- **Auto-rebuilt by harness:** `web/generated/patches/swipe_nav.js` (already registered in `web/src.manifest` and `web/index.html` before `bridge.core.js`; do **not** reorder or add new bundles).
+- **Do NOT touch:** `web/main.js`, `web/src/patches/aero_ui.js`, `web/src/patches/control_sheet.js`, `web/src/patches/haptics.js`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/**`, `armor/**`, `tools/**`, `.evoforge/prd.json`. Never run `pm install`.
 
-## Guards & Runtime Contract
-- Idempotency guard: `if (window.__AG_QUICK_CHIPS__) return; window.__AG_QUICK_CHIPS__ = true;`.
-- Single style guard: `#aero-quick-chips-style`. Single root guard: `#aero-quick-chips` (`role="region"`, `aria-label="Quick starter prompts"`).
-- Public API: `window.__agQuickChips = { installed: true, isVisible, isCollapsed, setCollapsed, insertPrompt, refresh }`.
-- Pure ES5 only (no `const`/`let`, classes, arrow functions, template literals, `async`/`await`, `for-of`, optional chaining, nullish coalescing). Zero `setInterval`, `fetch` overrides, `innerHTML`, or `preventDefault` on editor keys. Build all DOM via `createElement` + `textContent`.
-- Exclude selectors: `#aero-sheet-overlay,#aero-steps-card,[role="dialog"],aside,[data-sidebar]`.
+## Guards & Public API
+- Preserve idempotent guard `window.__AG_SWIPE_NAV__`, single `<style id="aero-swipe-nav-style">`, and `localStorage` key `aero_swipe_enabled` + `sessionStorage` key `aero_swipe_last_conv`.
+- Add `sessionStorage` key `aero_swipe_last_title` for the remembered conversation label.
+- Preserve `window.__agSwipeNav` contract used by `control_sheet.js`: `{ installed, getLastConversation, isEnabled, setEnabled }`, and add `getLastTitle`.
+- Keep all touch/popstate listeners `{ passive: true, capture: true }` (no `preventDefault()`, no `fetch` overrides, no `innerHTML`, no new `setInterval`).
+- Keep `LOCK_DIST = 14`, `TRIGGER_DIST = 68`, `FLICK_DIST = 42`, `FLICK_VEL = 0.55`, `RATIO = 1.55`, `WIDE_BP = 900`, and 18px system back-edge deadzone intact.
+- Extend `isBlockedTarget` to also exclude `#aero-quick-chips` alongside `#aero-sheet-overlay`, inputs, editors, sliders, selections, and Aero cards.
 
-## Empty/Home View Detection & Layout
-- Show `#aero-quick-chips` only when ALL hold:
-  1. An allowed composer host (`.surface-composer-card` or `.surface-composer`) and editor (`[data-lexical-editor]`, `textarea`, `[contenteditable="true"]`) exist.
-  2. Zero conversation message nodes match `.message-row,[data-message-id],[data-testid="message-row"],[data-testid*="chat-message"],[data-role="user"],[data-role="assistant"],[role="article"]`.
-  3. `document.documentElement` does not have `aero-composer-kb` (hide when soft keyboard cramps the screen).
-  4. Active editor draft is empty (trimmed length === 0).
-- Insert `#aero-quick-chips` immediately before `.surface-composer-card` (fallback: before `.surface-composer`), keeping `z-index: 19` (below `#aero-composer-meta` at `20` and `scroll_fab` at `2147482980`) and avoiding any overlap with `#aero-composer-meta`.
-- Structure: compact header toggle button (`.aero-qc-toggle`, text `Quick prompts` / `Show prompts`, `aria-expanded`, `aria-controls="aero-quick-chips-rail"`) persisted under `localStorage` key `aero_quick_chips_collapsed` (`'1'`/`'0'`, wrapped in `try/catch`) plus horizontal scrollable rail `#aero-quick-chips-rail` (`overflow-x:auto`, `-webkit-overflow-scrolling:touch`, `overscroll-behavior-x:contain`, hidden scrollbar).
-- Provide 6 starter chips (`button.aero-qc-chip`, `type="button"`, `min-height:34px`): `Explain code`, `Debug error`, `Write tests`, `Refactor`, `Summarize diff`, `Security check`, each mapping to a concise, ready-to-edit prompt string.
+## Physics, Trail Curve, Title Hint & Haptics
+- **Elastic drag curve:** Replace linear `progress = signed / TRIGGER_DIST` with a damped curve (linear up to `1.0`, gentle hyperbolic/power resistance above `TRIGGER_DIST` capped at `~1.35`) so over-pulling feels springy without clipping off-screen. Track finger `sy` vertically (clamped within `18%..82%` of `window.innerHeight`) inside the `touchmove` handler to anchor the pill/trail cleanly under the thumb.
+- **SVG trail (`#aero-swipe-trail`):** Single fixed non-interactive SVG (`pointer-events:none`, `aria-hidden="true"`, `z-index:2147482984`, behind pill `2147482985`) anchored to left edge (`right` swipe) or right edge (`left` swipe). Render a quadratic Bezier edge curve (`<path>`) whose bulge tracks damped pull progress via `setAttribute('d', ...)`; zero `backdrop-filter`, `will-change`, or `translateZ` on the SVG for Mali GPU safety.
+- **Threshold haptics (`aero-swipe-haptic`):** Track per-gesture `hapticArmed` with hysteresis (arm at `signed >= TRIGGER_DIST`, disarm at `signed < TRIGGER_DIST - 10`). On arm transition add class `aero-swipe-haptic` (plus `ag-ready`) to `#aero-swipe-pill` and invoke `window.__agHaptics && window.__agHaptics.trigger && window.__agHaptics.trigger('tick')`; on committed swipe invoke `trigger('light')`. Clear classes and reset `hapticArmed` in `hidePill()` / `finishTouch()` / `touchcancel`.
+- **Remembered conversation title hint (`#aero-swipe-hint`):** Capture the label inside `recordCurrentIfConv()` (and before leaving `/c/<id>` in `performSwipe`) by reading active link text matching `location.pathname`, falling back to `document.title` with app suffix stripped, then short id slice; strip control chars, cap at 28 chars, store in `aero_swipe_last_title`.
+- On **left swipe** from `/` (or non-`/c/` view) when `lastConv` matches `CONV_RE`, show `#aero-swipe-hint` (`aria-hidden="true"`, `z-index:2147482986`, `textContent` only) beside `#aero-swipe-pill` with the remembered label (or `"Return to chat"` fallback). On **right swipe** inside `/c/<id>` show compact `"Chats"` (or `"Sidebar"` on wide screens) hint. Hide hint immediately when `hidePill()` runs or swipe is disabled.
+- All DOM mutations use `textContent` and `setAttribute`; reuse existing `#aero-swipe-pill`, `#aero-swipe-trail`, and `#aero-swipe-hint` nodes without recreating them per frame.
+- Avoid layout reads (`getBoundingClientRect` / `offsetWidth`) inside `touchmove`; use `window.innerWidth` / `window.innerHeight` cached at `touchstart`.
 
-## Safe Prompt Insertion & Haptics
-- `insertPrompt(text)`: locates active editor, calls `focus()`, and:
-  - For `TEXTAREA`/`INPUT`: sets value via prototype native setter (`Object.getOwnPropertyDescriptor(proto, 'value').set`) when present, moves caret to end, dispatches bubbling `input` and `change` events.
-  - For Lexical/`contenteditable`: collapses selection to end of editor and invokes `document.execCommand('insertText', false, text)` so Lexical internal state updates cleanly; falls back to dispatching `input` if `execCommand` returns false.
-- Non-destructive: if editor already has text, prepend a newline or trailing space only when called programmatically; chip taps target empty views.
-- Trigger `window.__agHaptics.trigger('light')` inside `try/catch` on chip tap and toggle. Use `stopPropagation()` only on plugin-owned chip/toggle buttons.
-- Batch visibility checks via `requestAnimationFrame` from a `MutationObserver` on `document.body` (`childList:true, subtree:true`, ignoring mutations inside `#aero-quick-chips`) plus passive `input`, `focusin`, `popstate`, `resize`, and `{ once:true, passive:true }` `DOMContentLoaded` listeners.
-
-## Dark + Light Styling & Mali GPU Safety
-- Font: `'Aero Comfortaa','Comfortaa',system-ui,-apple-system,sans-serif`; chips `font-size:12px`, `font-weight:600`, `border-radius:999px`, `white-space:nowrap`, `touch-action:manipulation`, `-webkit-tap-highlight-color:transparent`.
-- Dark (`html:not(.light)`, `html.dark`): chip bg `rgba(15,23,44,0.84)`, border `1px solid rgba(147,183,255,0.22)`, text `#edf3ff`, toggle text `#9db4df`, active/hover bg `rgba(125,166,255,0.18)` with border `rgba(125,166,255,0.52)`, `:focus-visible` ring `0 0 0 2px #7da6ff`.
-- Light (`html.light`): chip bg `rgba(255,255,255,0.88)`, border `1px solid rgba(15,23,42,0.12)`, text `#0f172a`, toggle text `#475569`, active/hover bg `rgba(2,132,199,0.12)` with border `rgba(2,132,199,0.44)`, `:focus-visible` ring `0 0 0 2px #0284c7`.
-- **Mali GPU safe**: zero `backdrop-filter`, `translateZ`, or `will-change` on individual chips or the scrolling rail; use crisp translucent surfaces and subtle shadows only.
-- Transitions: 150ms color/bg/border/opacity under `@media (prefers-reduced-motion:no-preference)`; `transition:none!important` under `@media (prefers-reduced-motion:reduce)`.
+## Dark & Light Mode Styling + A11y
+- **Dark (`html:not(.light)`, `html.dark`):**
+  - `#aero-swipe-pill`: `rgba(15,23,44,.86)`, border `rgba(147,183,255,.32)`, text `#cfe0ff`; ready/haptic state `rgba(26,40,76,.94)`, border `rgba(147,183,255,.85)`, glow `0 0 18px rgba(125,166,255,.55)`.
+  - `#aero-swipe-trail` path: fill `rgba(125,166,255,.20)`, stroke `rgba(147,183,255,.52)`; ready fill `rgba(174,154,255,.30)`, stroke `#ae9aff`.
+  - `#aero-swipe-hint`: `rgba(15,23,44,.90)`, border `rgba(147,183,255,.28)`, text `#dce8ff`, shadow `0 6px 18px rgba(4,8,20,.48)`.
+- **Light (`html.light`):**
+  - `#aero-swipe-pill`: `rgba(255,255,255,.90)`, border `rgba(15,23,42,.18)`, text `#0f172a`; ready/haptic `rgba(2,132,199,.92)`, text `#ffffff`, border `#0284c7`.
+  - `#aero-swipe-trail` path: fill `rgba(2,132,199,.14)`, stroke `rgba(2,132,199,.45)`; ready fill `rgba(2,132,199,.24)`, stroke `rgba(2,132,199,.85)`.
+  - `#aero-swipe-hint`: `rgba(255,255,255,.94)`, border `rgba(15,23,42,.14)`, text `#0f172a`, shadow `0 6px 16px rgba(15,23,42,.14)`.
+- **Font & motion:** Keep Aero Comfortaa typography on `#aero-swipe-hint` (`font-size:11px;font-weight:600;max-width:168px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`). Wrap pill/trail/hint transitions with `@media (prefers-reduced-motion: reduce)` setting `transition:none!important`.
+- **Z-index hygiene:** Trail `2147482984` < Pill `2147482985` < Hint `2147482986` < `#aero-pill` `2147482990` < `#aero-sheet-overlay` `2147483000`.
 
 ## Acceptance Checks
-1. `web/src/patches/quick_chips.js` passes static ES5/balance checks (<=320 lines, trailing LF, guarded by `window.__AG_QUICK_CHIPS__`, `#aero-quick-chips`, no `innerHTML`/`setInterval`/`fetch` override/`backdrop-filter`/`translateZ`/`will-change`).
-2. Registered in `web/src.manifest` and `web/index.html` immediately after `composer_polish.js` and strictly before `bridge.core.js`; generated bundle matches source.
-3. Renders strictly on empty/home view (zero messages, empty draft, no `aero-composer-kb`), collapses cleanly with `localStorage` persistence, and hides immediately once a message exists or draft is typed.
-4. One-tap chip populates Lexical (`[data-lexical-editor]`) or `textarea` cleanly without blocking subsequent typing or submission.
-5. Full dark + light contrast, `:focus-visible`, `aria-label`/`aria-expanded`/`role="region"`, and `prefers-reduced-motion` rules present.
-6. `git status` touches only expected EvoForge/web files (no `do_not_touch` or `prd.json` edits, no `pm install`).
-7. `python3 tools/agarmor_harness.py check` exits 0 with valid JS bundles, v2/v3 signed APK, `quick_prompt_chips` matched, and `METRIC` > `88.0`.
+1. `web/src/patches/swipe_nav.js` is pure ES5 (zero `const`/`let`/arrows/classes/template literals/`async`/`for-of`), balanced delimiters, trailing LF, and **<350 lines**.
+2. Contains `aero-swipe-trail`, `aero-swipe-haptic`, `#aero-swipe-hint`, `aero_swipe_last_title`, `getLastTitle`, and keeps `window.__AG_SWIPE_NAV__` + `window.__agSwipeNav.{installed,getLastConversation,isEnabled,setEnabled}`.
+3. Zero `innerHTML`, zero `preventDefault`, zero `fetch` overrides, zero new `setInterval`, zero `backdrop-filter`/`translateZ`/`will-change` on `#aero-swipe-trail`, zero layout reads inside `touchmove`.
+4. Full dark (`html:not(.light)` / `html.dark`), light (`html.light`), and `prefers-reduced-motion: reduce` rules present; all overlays marked `aria-hidden="true"` and `pointer-events:none`.
+5. `git status` shows only `web/src/patches/swipe_nav.js`, rebuilt `web/generated/patches/swipe_nav.js`, and `.evoforge/current_spec.md` — zero `do_not_touch` or `prd.json` edits, zero `pm install`.
+6. `python3 tools/agarmor_harness.py check` exits `0`, verifies all web bundles and APK v2/v3 signature, and reports strictly increased `METRIC` (`92.0` -> `96.0`).
