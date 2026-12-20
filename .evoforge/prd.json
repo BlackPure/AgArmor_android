@@ -104,7 +104,7 @@
       "id": "UX-15",
       "priority": 15,
       "title": "Image & Diagram Lightbox Pinch-Zoom Viewer (media_lightbox.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/media_lightbox.js (guard __AG_MEDIA_LIGHTBOX__) allowing double-tap or tap-to-expand on chat images/SVGs into a frosted dark backdrop with pinch/double-tap zoom, pan, and swipe-down to dismiss."
     },
     {

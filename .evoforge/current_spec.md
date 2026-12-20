@@ -1,47 +1,53 @@
-# UX-14 Spec: Message Quick-Action Toolbar (`msg_actions.js`)
+# UX-15 — Image & Diagram Lightbox Pinch-Zoom Viewer (`media_lightbox.js`)
 
-## Goal
-Add a compact, non-intrusive floating/inline quick-action strip on assistant messages with one-tap **Copy** and **Quote** (insert Markdown `> ` blockquote into composer), haptic confirmation, and toast feedback—pure ES5, zero native button breakage, and Mali GPU safe.
+## Objective
+Add a lightweight, pure-ES5 fullscreen lightbox for chat images (`<img>`) and rendered diagrams (`<svg>`, e.g. Mermaid/charts) with pinch-to-zoom, double-tap zoom, pan, and swipe-down dismissal — tuned for 360–430px Android WebViews and Mali GPUs.
 
-## Files to Create / Edit
-1. **Create** `web/src/patches/msg_actions.js` (<= 290 lines, pure ES5 IIFE, trailing LF)
-2. **Edit** `web/src.manifest` — append `bundle iife patches/msg_actions.js` + `src/patches/msg_actions.js` right after `patches/reading_bar.js`
-3. **Edit** `web/index.html` — insert `<script src="./generated/patches/msg_actions.js"></script>` right after `reading_bar.js` and strictly before `bridge.core.js`
-4. **Edit** `web/src/patches/swipe_nav.js` — add `[data-aero-msg-actions]` to `BLOCKED_SEL` so horizontal taps/drags on action pills never trigger edge-swipe nav
-5. **Rebuild** via `python3 tools/agarmor_harness.py check` (updates `web/generated/patches/msg_actions.js` and `web/generated/patches/swipe_nav.js`; do NOT touch `web/main.js`, `tools/agarmor_harness.py`, `armor/**`, `oauth/**`, `Core*.java`, or run `pm install`)
+## Exact Files to Create / Edit
+1. **Create** `web/src/patches/media_lightbox.js` (pure ES5 IIFE, <=340 lines, trailing LF).
+2. **Edit** `web/src.manifest` — append `bundle iife patches/media_lightbox.js` / `src/patches/media_lightbox.js` immediately after `patches/msg_actions.js`.
+3. **Edit** `web/index.html` — insert `<script src="./generated/patches/media_lightbox.js"></script>` immediately after `msg_actions.js` and strictly before `./generated/bridge.core.js`.
+4. **Edit** `web/src/patches/layout_harmony.js` — add `lightbox: 2147483005` to `Z_SCALE`, `--aero-z-lightbox:2147483005;` to `:root`, and `#aero-media-lightbox{z-index:var(--aero-z-lightbox);}` (above `#aero-sheet-overlay` at `2147483000`).
+5. **Edit** `web/src/patches/swipe_nav.js` — add `#aero-media-lightbox` to `BLOCKED_SEL` so edge back-swipes never trigger while viewing/panning media.
 
-## Guards, Contract & Public API
-- Idempotency guard: `if (window.__AG_MSG_ACTIONS__) return; window.__AG_MSG_ACTIONS__ = true;`
-- Singleton style ID: `#aero-msg-actions-style`
-- Public handle: `window.__agMsgActions = { installed: true, refresh, copyFrom, quoteFrom, getCount }`
-- Strip attribute: `data-aero-msg-actions="1"` + class `aero-msg-actions` (`role="toolbar"`, `aria-label="Message actions"`)
-- Duplicate guard: skip any message node that already owns a `[data-aero-msg-actions]` direct/descendant bar, or is nested inside another matched message node, or sits inside `EXCLUDED_SEL` (`#aero-sheet-overlay,#aero-steps-card,#aero-chat-search,#aero-toast,[role="dialog"],aside,[data-sidebar]`)
+*(Do NOT touch `web/main.js`, `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `Core*.java`, `armor/**`, or run `pm install`.)*
 
-## Assistant Detection & Non-Destructive Mounting
-- Primary selectors: `[data-role="assistant"],[data-message-author="assistant"],[data-author="assistant"],.assistant-message`
-- Fallback selectors (only if not marked user and no descendant matches primary/user): `.message-row,[data-message-id],[data-testid="message-row"],[data-testid*="chat-message"],[role="article"]`
-- User exclusion: `[data-role="user"],[data-message-author="user"],[data-author="user"],.user-message`
-- Mount as an appended last-child footer strip (`position: relative; z-index: 1`) on the assistant container—never reparent, wrap, or overwrite native action buttons or message content
-- Single `MutationObserver` on `document.body` (`childList: true, subtree: true`) ignoring mutations inside `[data-aero-msg-actions]`, `#aero-toast`, and `#aero-steps-card`; rAF-batched scans; pause/skip scans when `document.visibilityState === 'hidden'`; all listeners `{ passive: true }` except button `click` `stopPropagation()`
+## Guards, Selectors & Public API
+- Idempotency guard: `window.__AG_MEDIA_LIGHTBOX__ = true` (early return if set).
+- Singletons: `<style id="aero-media-lightbox-style">`, `<div id="aero-media-lightbox" role="dialog" aria-modal="true" aria-label="Media preview" aria-hidden="true">`.
+- Expose `window.__agMediaLightbox = { installed: true, open: openMedia, close: closeLightbox, isOpen: isOpen, getScale: getScale, resetView: resetView }`.
+- **Eligible media filter** (delegated capture-free click/tap on `document`, ignoring synthetic double-clicks inside UI chrome):
+  - Ignore inside `aside, [data-sidebar], button, a[href], [role="button"], [id^="aero-"], [data-aero-code-bar], [data-aero-msg-actions], .monaco-editor, .xterm, [data-no-lightbox]`.
+  - `<img>`: `complete !== false`, rendered box `>= 72x72` px (excludes avatars, emojis, tiny icons).
+  - `<svg>`: rendered box `>= 120x80` px (catches diagrams/Mermaid/charts, skips UI icons).
+  - Also ignore elements whose `src`/`alt` indicates avatar/icon (`avatar|emoji|icon` check on class/alt optional, never blocks large diagrams).
+- **Trigger ergonomics**: single tap on eligible diagram/image opens lightbox immediately if not inside an interactive link/button; double-tap inside the open viewer toggles `1x` <-> `2.2x` centered on the tap point.
+- **Safe rendering**:
+  - `<img>`: create fresh `<img>` node setting `src`/`alt` attributes directly (never `innerHTML`).
+  - `<svg>`: `svg.cloneNode(true)`, remove any `<script>`, `<foreignObject>`, and `on*` attributes; ensure explicit `viewBox` or fallback `width`/`height` so it scales crisply.
+  - Zero `innerHTML`/`outerHTML`, zero `setInterval`, zero `fetch` overrides, zero `MutationObserver`.
 
-## Actions: Clean Extraction, Copy, Quote, Haptics & Toast
-- **Clean text extractor**: clone message node, remove `[data-aero-msg-actions],.aero-code-bar,.aero-code-expand,button,[role="toolbar"],svg`, then normalize `\r\n?` -> `\n` and collapse 3+ blank lines to 2; skip mounting if trimmed text length < 4
-- **Copy**: `navigator.clipboard.writeText(text)` with offscreen `textarea` + `document.execCommand('copy')` fallback; button flips to `Copied` (`data-done="1"`) or `Failed` (`data-err="1"`) for 1500ms; triggers `window.__agHaptics.trigger('success')` / `'error'`
-- **Quote**: format trimmed excerpt (capped at 1200 chars with `\u2026`) as `> ` prefixed lines plus trailing `\n\n`; insert into composer via the same safe Lexical/textarea flow as `quick_chips.js` (native value setter + `input`/`change` for `textarea`/`input`; Selection + `execCommand('insertText')` + text-node/`input` fallback for `contenteditable`/`[data-lexical-editor]`); focus composer; trigger `window.__agHaptics.trigger('light')`
-- **Toast feedback**: reuse `#aero-toast` via `textContent` only (strip control chars), add `.show`, auto-clear after 1800ms with a single resettable timer (no `innerHTML`, no polling `setInterval`)
+## Gesture Physics & Accessibility
+- State: `{ scale, tx, ty }` clamped to `scale` in `[1, 4]` and pan bounded to keep content partially inside viewport (`clampPan`).
+- Single-finger drag when `scale > 1.05`: pans smoothly via `transform: translate3d(tx, ty, 0) scale(s)` (applied only to the single stage media node during open view — no `will-change` when closed).
+- Single-finger vertical swipe down when `scale <= 1.05`: tracks downward delta, fades backdrop opacity proportionally, and dismisses when `dy > 96px` or velocity `> 0.55 px/ms`; otherwise snaps back cleanly.
+- Two-finger pinch (`touchstart`/`touchmove` with `touches.length === 2`): updates `scale` around the pinch midpoint.
+- Controls: top bar with zoom indicator (`100%` `textContent`, `aria-live="polite"`), `1x` Reset button (shown when zoomed), and `Close` (`×`) button (`>= 40x40px` touch target, `aria-label="Close media preview"`).
+- Keyboard & lifecycle: `Escape` closes and restores focus to opener; `+`/`-`/`0` adjust zoom; `visibilitychange` cancels active drag; backdrop tap outside media closes.
+- Optional haptics: `window.__agHaptics.trigger('tick' | 'light')` wrapped in `try/catch`.
+- Touch listeners use `{ passive: true }` except active in-viewer `touchmove` while panning/pinching/swiping-down (gated strictly to `isOpen === true`).
 
-## Dark & Light Mode Styling + Accessibility
-- No `backdrop-filter`, `translateZ`, or `will-change` on per-message strips (Mali GPU safe)
-- Font: `'Aero Comfortaa','Comfortaa',system-ui,-apple-system,sans-serif`; pill buttons `min-height: 30px`, `padding: 0 10px`, `border-radius: 999px`, `font-size: 11px`, `font-weight: 600`, `touch-action: manipulation`, gap `6px`, `margin-top: 6px`
-- **Dark** (`html:not(.light)`, `html.dark`): bg `rgba(15,23,44,0.78)`, border `1px solid rgba(147,183,255,0.22)`, text `#dce8ff`, hover/active bg `rgba(125,166,255,0.18)` + border `rgba(125,166,255,0.48)`, `data-done="1"` `#7ee0b8`, `data-err="1"` `#f2a6c8`, `:focus-visible` ring `0 0 0 2px rgba(125,166,255,0.60)`
-- **Light** (`html.light`): bg `rgba(255,255,255,0.88)`, border `1px solid rgba(15,23,42,0.12)`, text `#0f172a`, hover/active bg `rgba(2,132,199,0.12)` + border `rgba(2,132,199,0.42)`, `data-done="1"` `#047857`, `data-err="1"` `#be123c`, `:focus-visible` ring `0 0 0 2px rgba(2,132,199,0.55)`
-- Motion: `140ms ease` color/bg/border transitions under `@media (prefers-reduced-motion:no-preference)`; `transition: none!important` under `reduce`
-- A11y: `type="button"`, descriptive `aria-label` (`"Copy message text"`, `"Quote message to composer"`), high contrast in both themes
+## Dark & Light Mode Styling
+- Closed state: `opacity:0; pointer-events:none; display:flex;` (zero layout/scroll blocking).
+- **Dark (`html:not(.light), html.dark`)**: backdrop `rgba(6, 10, 22, 0.90)` with single-layer `backdrop-filter: blur(14px)`; chrome buttons `rgba(15, 23, 44, 0.88)`, border `1px solid rgba(147, 183, 255, 0.24)`, text `#edf3ff`, focus ring `#7da6ff`; subtle hairline around white/transparent SVGs (`background: rgba(255,255,255,0.03)`).
+- **Light (`html.light`)**: backdrop `rgba(241, 245, 249, 0.92)` with `backdrop-filter: blur(14px)`; chrome buttons `rgba(255, 255, 255, 0.90)`, border `1px solid rgba(15, 23, 42, 0.14)`, text `#0f172a`, focus ring `#0284c7`; clean paper backing for diagrams (`background: rgba(255,255,255,0.92)`).
+- Safe-area top/bottom/side padding using `--aero-safe-*` tokens; Aero Comfortaa font for badge/buttons.
+- `@media (prefers-reduced-motion: reduce)`: `transition: none !important;`.
 
 ## Acceptance Checks
-1. `web/src/patches/msg_actions.js` is pure ES5 (zero `const`/`let`/arrow/`class`/template-literal/`async`/`for-of`/optional-chaining), <= 290 lines, zero `innerHTML`/`setInterval`/`fetch` overrides
-2. Registered in `web/src.manifest` and `web/index.html` after `reading_bar.js` and before `bridge.core.js`; `[data-aero-msg-actions]` added to `swipe_nav.js` `BLOCKED_SEL`
-3. Copy excludes `code_ux.js` toolbar labels and works with clipboard fallback; Quote inserts `> ` blockquote into both `textarea` and `contenteditable` editors without breaking native message buttons
-4. Dark & light styles + `prefers-reduced-motion` + `:focus-visible` present; zero `backdrop-filter` / `translateZ` / `will-change` on strips
-5. `git status` shows only expected files (zero `do_not_touch`, zero `prd.json` edits, zero `pm install`)
-6. `python3 tools/agarmor_harness.py check` exits 0 with all 22 web bundles valid, signed APK verified, and `METRIC=100.0`
+1. `web/src/patches/media_lightbox.js` exists, pure ES5, `<=340` lines, balanced JS/CSS delimiters, no `innerHTML`/`setInterval`/`fetch`/`will-change`/`translateZ` outside active transform.
+2. Registered in `web/src.manifest` and `web/index.html` strictly after `msg_actions.js` and before `bridge.core.js`; generated bundles match src.
+3. `layout_harmony.js` defines `--aero-z-lightbox: 2147483005` and binds `#aero-media-lightbox`; `swipe_nav.js` includes `#aero-media-lightbox` in `BLOCKED_SEL`.
+4. Full dark (`html:not(.light)`/`html.dark`), light (`html.light`), `:focus-visible`, ARIA dialog semantics, and `prefers-reduced-motion` rules present.
+5. Zero `do_not_touch` files modified, no `prd.json` edits, no `pm install` calls.
+6. `python3 tools/agarmor_harness.py check` exits `0` (all web bundles valid, v2/v3 APK verified on disk, `METRIC` non-decreasing).

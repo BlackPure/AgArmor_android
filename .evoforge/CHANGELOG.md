@@ -163,3 +163,22 @@ Minor non-blocking notes:
    - Optional future hygiene: add [data-aero-msg-actions] to chat_search.js EXCLUDE_SEL so "Copy"/"Quote" labels are excluded from in-chat text search (outside UX-14 scope).
    - In extractCleanText, appending '\n' to all matching nested block elements (div/p/pre/etc.) works cleanly due to collapsing \n{3,} -> \n\n.
 - Milestone APK: `AgArmor-evo-r14-msg_actions.apk`
+
+## Round 15 — [UX-15] Image & Diagram Lightbox Pinch-Zoom Viewer (media_lightbox.js) (2026-12-20 04:02 UTC)
+- Version: `2.5.26 (code 44)` | Metric: `100.0`
+- Summary: Implemented UX-15 Image & Diagram Lightbox Pinch-Zoom Viewer (web/src/patches/media_lightbox.js, 331 lines, pure ES5 IIFE, window.__AG_MEDIA_LIGHTBOX__ guard, window.__agMediaLightbox API) with safe <img>/<svg> cloning & sanitization, pinch-to-zoom, double-tap zoom, bounded pan, swipe-down dismissal with backdrop fade, keyboard & focus management, ARIA dialog semantics, haptics, and dark/light frosted glass styling. Registered in web/src.manifest and web/index.html after msg_actions.js and before bridge.core.js, added --aero-z-lightbox: 2147483005 to layout_harmony.js, and added #aero-media-lightbox to swipe_nav.js BLOCKED_SEL. Verified with python3 tools/agarmor_harness.py check (exit 0, 23 web bundles verified, signed APK verified on disk, METRIC=100.0).
+- Evaluator: UX-15 (media_lightbox.js) passes both spec compliance and code quality/safety checks.
+
+Verified:
+- Spec & wiring: web/src/patches/media_lightbox.js exists (331 lines <= 340, trailing LF, LF endings), exposes window.__AG_MEDIA_LIGHTBOX__ guard and window.__agMediaLightbox API ({installed, open, close, isOpen, getScale, resetView}), creates #aero-media-lightbox-style and #aero-media-lightbox (role=dialog, aria-modal=true, aria-label, aria-hidden). Registered in web/src.manifest and web/index.html strictly after msg_actions.js and before ./generated/bridge.core.js (offsets 3950 < 4013 < 4059). Generated bundles match src (only trailing bundler newline).
+- Cross-patch integration: layout_harmony.js adds lightbox: 2147483005 to Z_SCALE, --aero-z-lightbox:2147483005; to :root, and #aero-media-lightbox{z-index:var(--aero-z-lightbox);} above #aero-sheet-overlay (2147483000). swipe_nav.js adds #aero-media-lightbox to BLOCKED_SEL.
+- Pure ES5 & safety: Zero const/let/arrow/class/template-literal/async/for-of/optional-chaining/nullish coalescing; zero innerHTML/outerHTML/setInterval/fetch/MutationObserver/will-change/translateZ/pm install. sanitizeSvg clones SVG, strips <script>/<foreignObject>/<foreignobject>, removes on* and javascript: href/xlink:href attributes, strips root inline style, and ensures viewBox/dimensions. <img> uses createElement + setAttribute and blocks javascript: src.
+- Gesture physics & a11y: Pinch-midpoint math and double-tap zoomAtPoint math are exact; scale clamped [1,4]; swipe-down dismisses at dy>96 or vel>0.55 px/ms; top bar touches bail out cleanly so buttons stay responsive; Escape restores focus; +/-/0 adjust zoom; visibilitychange cancels active drag; closed state uses opacity:0; pointer-events:none; display:flex (zero layout/scroll blocking). touchmove passive:false is strictly gated to open && gesture.
+- Themes & motion: Full dark (html:not(.light), html.dark) and light (html.light) rules, :focus-visible rings, safe-area tokens, and prefers-reduced-motion reduce/no-preference media queries present.
+- Scope & harness: git status shows only the 7 modified + 2 new expected files (no do_not_touch or prd.json edits). python3 tools/agarmor_harness.py check exited 0 (23 bundles, AgArmor-evo-latest.apk 166991665 bytes, 193 classes, 25 web overrides, 642 base assets, METRIC=100.0).
+
+Minor non-blocking notes:
+- node is not installed in PATH, so JS syntax was verified via balanced JS/CSS delimiter scan (all balanced) plus agarmor_harness.py check.
+- Consider scoping backdrop-filter:blur(14px) to #aero-media-lightbox.ag-open as a future Mali GPU micro-optimization (currently matches the spec verbatim on the closed base rule).
+- On nested <svg> traversal (line 205), el.parentElement works in modern Android WebView; el.parentNode would be slightly more defensive in older WebViews.
+- Milestone APK: `AgArmor-evo-r15-media_lightbox.apk`

@@ -101,3 +101,6 @@ src/patches/reading_bar.js
 
 bundle iife patches/msg_actions.js
 src/patches/msg_actions.js
+
+bundle iife patches/media_lightbox.js
+src/patches/media_lightbox.js
