@@ -92,3 +92,6 @@ src/patches/density_a11y.js
 
 bundle iife patches/layout_harmony.js
 src/patches/layout_harmony.js
+
+bundle iife patches/chat_search.js
+src/patches/chat_search.js

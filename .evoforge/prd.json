@@ -83,7 +83,7 @@
       "id": "UX-12",
       "priority": 12,
       "title": "In-Chat Search & Message Jump Bar (chat_search.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/chat_search.js (guard __AG_CHAT_SEARCH__) triggered from Aero Control Sheet or Ctrl+F, rendering a sleek frosted floating search bar with live match highlighting, prev/next jump buttons, match counter, and Escape/close cleanup."
     },
     {

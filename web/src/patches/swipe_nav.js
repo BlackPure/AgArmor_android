@@ -17,7 +17,7 @@
   var GENERIC_TITLE_RE = /^(?:Jetski(?:\s+Web)?|Antigravity|AgArmor|AGY)$/i;
   var LOCK_DIST = 14, TRIGGER_DIST = 68, HAPTIC_HYST = 10, FLICK_DIST = 42, FLICK_VEL = 0.55, RATIO = 1.55, WIDE_BP = 900;
   var TRAIL_W = 76, TRAIL_H = 220;
-  var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, [data-no-swipe], .monaco-editor, .xterm';
+  var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, #aero-chat-search, [data-no-swipe], .monaco-editor, .xterm';
   var lastConv = '', lastTitle = '', track = null, hapticArmed = false, nodes = null;
 
   function sanitizeTitle(raw) {

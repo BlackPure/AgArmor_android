@@ -10,3 +10,4 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 9	UX-09	KEEP	100.0	Live Core & Network Connection HUD (conn_hud.js)
 10	UX-10	KEEP	100.0	Density Presets, Font Scale & Full A11y Polish
 11	UX-11	KEEP	100.0	Cross-Patch Mobile Layout Harmony & Z-Index Audit
+12	UX-12	KEEP	100.0	In-Chat Search & Message Jump Bar (chat_search.js)

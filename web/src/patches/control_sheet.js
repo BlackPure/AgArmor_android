@@ -260,6 +260,14 @@
     });
     addRow('Haptics', 'Tactile feedback pulses', [hapticsBtn], false);
 
+    var findBtn = mkBtn('ag-sh-btn', 'Find in Chat', function () {
+      haptic('tick');
+      closeSheet();
+      if (window.__agChatSearch && typeof window.__agChatSearch.open === 'function') window.__agChatSearch.open();
+    });
+    findBtn.setAttribute('aria-label', 'Find in Chat');
+    addRow('Chat Search', 'Highlight & jump matches', [findBtn], false);
+
     ctrlSec.appendChild(list); sheet.appendChild(ctrlSec); overlay.appendChild(sheet); document.body.appendChild(overlay);
     overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeSheet(); });
     bindHandleDrag(handle, sheet);
@@ -267,7 +275,7 @@
       overlay: overlay, sheet: sheet, refreshBtn: refreshBtn, closeBtn: closeBtn,
       statCore: statCore, statApex: statApex, statShaped: statShaped, statSteps: statSteps,
       statUp: statUp, statusMsg: statusMsg, rpcBox: rpcBox, themeDark: themeDark, themeLight: themeLight,
-      densCozy: densCozy, densCompact: densCompact, scaleBtns: scaleBtns, desktopBtn: desktopBtn, swipeBtn: swipeBtn, hapticsBtn: hapticsBtn
+      densCozy: densCozy, densCompact: densCompact, scaleBtns: scaleBtns, desktopBtn: desktopBtn, swipeBtn: swipeBtn, hapticsBtn: hapticsBtn, findBtn: findBtn
     };
     return ui;
   }

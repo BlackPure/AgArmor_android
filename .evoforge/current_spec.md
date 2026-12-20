@@ -1,54 +1,41 @@
-# UX-11 — Cross-Patch Mobile Layout Harmony & Z-Index Audit (`layout_harmony.js`)
+# UX-12 Spec: In-Chat Search & Message Jump Bar (`chat_search.js`)
 
-## Goal
-Unify the z-index scale, safe-area inset tokens, and 360px–430px vertical stacking across all existing `web/src/patches/` overlays while eliminating the redundant `#aero-swipe-pill` MutationObserver and documented CSS specificity / Mali GPU layer follow-ups.
+## Objective
+Add a lightweight, frosted floating in-chat search bar (`#aero-chat-search`) for one-handed mobile message lookup, live match highlighting, prev/next jumping, and clean DOM restoration on close.
 
 ## Files to Create / Edit
-1. **Create** `web/src/patches/layout_harmony.js` (<=220 lines, pure ES5 IIFE, trailing LF).
-2. **Edit** `web/src.manifest` — append immediately after `src/patches/density_a11y.js`:
-   ```
-   bundle iife patches/layout_harmony.js
-   src/patches/layout_harmony.js
-   ```
-3. **Edit** `web/index.html` — add `<script src="./generated/patches/layout_harmony.js"></script>` immediately after `./generated/patches/density_a11y.js` and strictly before `./generated/bridge.core.js`.
-4. **Edit** `web/src/patches/haptics.js` — remove redundant `swipeObserver` + `bodyObserver` (lines ~154–190; `swipe_nav.js:312` already triggers `window.__agHaptics.trigger('tick')` directly with hysteresis), and boost `.aero-haptic-ack` specificity for `#aero-pill` and `#aero-scroll-fab`.
-5. **Edit** `web/src/patches/visual_polish.js` — minimal 3-line polish: (a) change `.aero-msg-elevated` animation fill-mode from `both` to `backwards` (L142) to drop persistent Mali GPU stacking contexts; (b) scope `html.light .aero-msg-elevated p` (L117) with `:not(.text-muted)` so muted captions retain contrast; (c) remove `!important` from `:focus-visible` `box-shadow` (L133, L135) so `density_a11y.js` rings and `.aero-haptic-ack` pulses render cleanly.
-6. **Edit** `web/src/patches/swipe_nav.js` — extend `BLOCKED_SEL` (L20) with `#aero-scroll-fab, #aero-toast, #aero-composer-meta`.
-7. **Do NOT edit** `web/src/patches/aero_ui.js`, `web/main.js`, `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/**`, or `armor/**`. Never run `pm install`.
+1. **Create `web/src/patches/chat_search.js`** (pure ES5 IIFE, <=340 lines, trailing LF).
+2. **Edit `web/src.manifest`**: append `bundle iife patches/chat_search.js` + `src/patches/chat_search.js` right after `patches/layout_harmony.js`.
+3. **Edit `web/index.html`**: load `<script src="./generated/patches/chat_search.js"></script>` right after `layout_harmony.js` and strictly before `bridge.core.js`.
+4. **Edit `web/src/patches/control_sheet.js`**: add one compact `Find in Chat` button row (`ag-sh-btn` / `ag-ctrl-card`) that calls `closeSheet()` then `window.__agChatSearch.open()` (guarded with `typeof` check; haptic `'tick'`).
+5. **Edit `web/src/patches/swipe_nav.js`**: add `#aero-chat-search` to `BLOCKED_SEL` so edge swipes never hijack search input or button taps.
+6. **Edit `web/src/patches/layout_harmony.js`**: add `--aero-z-search: 2147482992` (`Z_SCALE.search`) between `#aero-pill` (`2147482990`) and `#aero-toast` (`2147482995`), and bind `#aero-chat-search{z-index:var(--aero-z-search);}`.
 
-## Guards & Runtime Contract (`layout_harmony.js`)
-- Idempotency guard: `if (window.__AG_LAYOUT_HARMONY__) return; window.__AG_LAYOUT_HARMONY__ = true;`
-- Single `<style id="aero-layout-harmony-style">` guard.
-- Expose `window.__agLayoutHarmony = { installed: true, getZScale, syncOffsets, getActiveOverlays }`.
-- Zero `setInterval`, zero `fetch` overrides, zero `innerHTML`, zero `preventDefault`, zero `backdrop-filter` / `translateZ` / `will-change`.
-- **Single observer rule:** observe only `document.body` direct attributes/child mutations affecting `#aero-steps-card`, `#aero-conn-pill`, `#aero-toast`, or `#aero-sheet-overlay` via one rAF-batched `MutationObserver` (ignore all other mutations) plus passive `resize` / `visualViewport` listeners (`{ once: true, passive: true }` on `DOMContentLoaded`).
-- When `#aero-steps-card.ag-show` is visible, set `--aero-toast-top` / `--aero-conn-top` cleanly below the card (`top + measured height + 8px`, read inside rAF only when visibility changes) so no top overlay overlaps on 360px–430px viewports. When `#aero-conn-pill` is visible without steps card, push `#aero-toast` down cleanly via `--aero-toast-top`. Clear variables when hidden so steady-state reads are zero.
+*Do NOT edit `web/main.js`, `tools/agarmor_harness.py`, `armor/**`, `app/src/main/java/com/agy/oauth/**`, or `Core*` files. NEVER run `pm install`.*
 
-## Unified Z-Index & Safe-Area Tokens (CSS custom properties on `:root`)
-- `--aero-safe-top: max(10px, env(safe-area-inset-top));`
-- `--aero-safe-right: max(12px, env(safe-area-inset-right));`
-- `--aero-safe-bottom: max(12px, env(safe-area-inset-bottom));`
-- `--aero-safe-left: max(12px, env(safe-area-inset-left));`
-- `--aero-z-chips: 19; --aero-z-composer-meta: 20; --aero-z-fab: 2147482980; --aero-z-swipe-trail: 2147482984; --aero-z-swipe-pill: 2147482985; --aero-z-swipe-hint: 2147482986; --aero-z-conn: 2147482989; --aero-z-pill: 2147482990; --aero-z-toast: 2147482995; --aero-z-steps: 2147482998; --aero-z-sheet: 2147483000;`
-- Apply `@media (max-width: 430px)` rules:
-  - `#aero-pill`: `max-width: calc(100vw - 104px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; right: max(74px, calc(var(--aero-safe-right) + 62px)); top: var(--aero-safe-top); z-index: var(--aero-z-pill);`
-  - `#aero-conn-pill`: `top: var(--aero-conn-top, calc(var(--aero-safe-top) + 38px)); max-width: calc(100vw - 24px); z-index: var(--aero-z-conn);`
-  - `#aero-toast`: `top: var(--aero-toast-top, calc(var(--aero-safe-top) + 38px)); right: var(--aero-safe-right); max-width: calc(100vw - 24px); z-index: var(--aero-z-toast);`
-  - `#aero-steps-card`: `top: calc(var(--aero-safe-top) + 38px); right: var(--aero-safe-right); width: min(260px, calc(100vw - 24px)); z-index: var(--aero-z-steps);`
-  - `#aero-scroll-fab`: `right: max(14px, var(--aero-safe-right)); z-index: var(--aero-z-fab);`
-  - `#aero-sheet-overlay`: `z-index: var(--aero-z-sheet);`
-  - Ensure `#aero-quick-chips` and `#aero-composer-meta` keep `z-index` tokens (`19` / `20`) and never clip horizontally (`max-width: 100%; box-sizing: border-box;`).
+## Guards & Runtime Contract
+- Idempotency guard: `if (window.__AG_CHAT_SEARCH__) return; window.__AG_CHAT_SEARCH__ = true;`
+- Single DOM/style guards: `#aero-chat-search-style` and `#aero-chat-search` (`role="search"`, `aria-label="Search conversation"`, `aria-hidden` synced).
+- Public API: `window.__agChatSearch = { installed: true, open, close, toggle, isOpen, find, next, prev, clear, getState }`.
+- Triggers: Control Sheet button, `Ctrl+F` / `Cmd+F` (`keydown` handler, skips if inside `.monaco-editor`/`.xterm`, calls `ev.preventDefault()` and opens/focuses input), `Escape` closes bar when open, `Enter` = next match, `Shift+Enter` = prev match.
+- Pure ES5 only (no `const`/`let`/arrows/`class`/template literals/`for-of`/`async`/optional chaining). Zero `innerHTML`, `setInterval`, `fetch` overrides, or persistent `MutationObserver`.
+- Performance hygiene: 140ms debounce on input; minimum 2 chars before scanning; cap highlights at `MAX_HITS = 250` (display `250+` when capped). Use `TreeWalker(NodeFilter.SHOW_TEXT)` scoped to active chat root (`main`, `[role="main"]`, or `document.body` fallback). Exclude `aside`, `[data-sidebar]`, `script`, `style`, `noscript`, `input`, `textarea`, `select`, `[contenteditable]`, `#aero-*`, `[data-aero-code-bar]`, `[data-aero-code-expand]`, `.monaco-editor`, `.xterm`, `.aero-search-hit`.
+- Auto-expand/unhide safety: if a match sits inside a collapsed `code_ux.js` `<pre>`, do not throw; scroll nearest scrollable ancestor cleanly (`scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })`).
+- Clean teardown: `clearHighlights()` unwraps every `<mark class="aero-search-hit">` back to its text node and calls `parent.normalize()` on query clear, input <2 chars, or close. Do not leave stale marks in DOM.
+- Accessibility: explicit `type="button"` and `aria-label` on Prev/Next/Clear/Close controls, `min-width: 36px; min-height: 36px` touch targets, `aria-live="polite"` match counter (`0/0`, `2/14`, `1/250+`), restore focus to `lastFocused` on close.
+- Haptics: optional `window.__agHaptics.trigger('tick')` on nav/open/close and `'light'` on match wrap-around.
 
-## Dark & Light Mode Styling + Reduced Motion
-- Dark (`html:not(.light)`, `html.dark`): keep frosted midnight palette (`#0b1020`, `rgba(147,183,255,0.22)` hairlines, `#7da6ff` / `#ae9aff` / `#f2a6c8` accents); ensure `#aero-pill.aero-haptic-ack` and `#aero-scroll-fab.aero-haptic-ack` pulse clearly with `0 0 0 2px rgba(125,166,255,0.48), 0 0 12px rgba(174,154,255,0.24)`.
-- Light (`html.light`): crisp daylight contrast (`#0f172a` text, `#475569` muted, `rgba(15,23,42,0.12)` hairlines, `#0284c7` accent); `#aero-pill.aero-haptic-ack` and `#aero-scroll-fab.aero-haptic-ack` pulse with `0 0 0 2px rgba(2,132,199,0.40), 0 0 10px rgba(2,132,199,0.18)`.
-- Under `@media (prefers-reduced-motion: no-preference)`: smooth `top 160ms cubic-bezier(.22,1,.36,1)` on `#aero-toast` and `#aero-conn-pill` when re-stacked.
-- Under `@media (prefers-reduced-motion: reduce)`: disable `top` transitions (`transition: none!important`).
+## Layout & Theme Styling
+- Position: `position: fixed; top: calc(var(--aero-safe-top, max(10px, env(safe-area-inset-top))) + 4px); left: var(--aero-safe-left, 12px); right: var(--aero-safe-right, 12px); max-width: 440px; margin: 0 auto; z-index: var(--aero-z-search, 2147482992);`
+- Responsive 360px-430px: single compact row (`border-radius: 16px`, `padding: 6px 8px`, `gap: 4px`, flex input `min-width: 0; font-size: 14px` to avoid mobile auto-zoom), `touch-action: manipulation`, `backdrop-filter: blur(16px) saturate(145%)` strictly on `#aero-chat-search` only (never on `<mark>`). Zero `translateZ`/`will-change` on marks or rows.
+- Dark mode (`html:not(.light)` / `html.dark`): bar `rgba(15,23,44,0.92)`, border `1px solid rgba(147,183,255,0.28)`, text `#edf3ff`, muted `#8fa6cf`, shadow `0 10px 28px rgba(4,8,20,0.52)`; hit mark `background: rgba(125,166,255,0.26); color: inherit; border-radius: 3px;`; active hit `background: rgba(242,166,200,0.52); outline: 1.5px solid #f2a6c8; color: #fff;`; focus-visible `outline: 2px solid #7da6ff; outline-offset: 2px;`.
+- Light mode (`html.light`): bar `rgba(255,255,255,0.95)`, border `1px solid rgba(15,23,42,0.14)`, text `#0f172a`, muted `#475569`, shadow `0 8px 24px rgba(15,23,42,0.14)`; hit mark `background: rgba(2,132,199,0.20); color: inherit; border-radius: 3px;`; active hit `background: rgba(2,132,199,0.42); outline: 1.5px solid #0284c7; color: #0f172a;`; focus-visible `outline: 2px solid #0284c7; outline-offset: 2px;`.
+- Reduced motion: gate open/close opacity+transform transition to `@media (prefers-reduced-motion: no-preference)`; force `transition: none !important` under `reduce`.
 
 ## Acceptance Checks
-1. `web/src/patches/layout_harmony.js` is <=220 lines, pure ES5 (zero `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/optional chaining/nullish coalescing), balanced delimiters, trailing LF; generated bundle matches source.
-2. Registered in `web/src.manifest` and `web/index.html` after `density_a11y.js` and strictly before `bridge.core.js`.
-3. `haptics.js` no longer creates a `MutationObserver` on `#aero-swipe-pill` or `document.body`; `.aero-haptic-ack` visibly outranks `#aero-pill` and `#aero-scroll-fab` defaults in both dark and light modes.
-4. `visual_polish.js` uses `backwards` fill-mode on `.aero-msg-elevated`, `:not(.text-muted)` on light message `<p>`, and no `!important` on `:focus-visible` `box-shadow`; `swipe_nav.js` `BLOCKED_SEL` excludes `#aero-scroll-fab`, `#aero-toast`, and `#aero-composer-meta`.
-5. No overlay overlaps at 360px–430px width when `#aero-steps-card`, `#aero-conn-pill`, and `#aero-toast` toggle simultaneously; all z-index values map cleanly to the unified `--aero-z-*` ladder with `#aero-sheet-overlay` strictly highest.
-6. Zero edits to `do_not_touch` files or `prd.json`; zero `pm install`; `python3 tools/agarmor_harness.py check` exits 0 with 19 web bundles verified, APK v2/v3 verified, and `METRIC >= 100.0` (non-decreasing).
+1. `web/src/patches/chat_search.js` exists (pure ES5 IIFE, <=340 lines, trailing LF) with `__AG_CHAT_SEARCH__`, `#aero-chat-search-style`, `#aero-chat-search`, and full `window.__agChatSearch` API.
+2. Registered in `web/src.manifest` and `web/index.html` after `layout_harmony.js` and strictly before `bridge.core.js`; generated bundles match sources (harness trailing-LF convention).
+3. `control_sheet.js` exposes a guarded `Find in Chat` action that closes the sheet and opens `#aero-chat-search`; `swipe_nav.js` excludes `#aero-chat-search`; `layout_harmony.js` defines `--aero-z-search: 2147482992`.
+4. Live `TreeWalker` highlighting respects exclusions, caps at `250`, supports `Enter`/`Shift+Enter`/`Escape`/`Ctrl+F`, and restores normalized text nodes cleanly with zero leftover `<mark>` tags on close/clear.
+5. Both dark and light frosted palettes, 360px-430px single-row mobile fit, ARIA attributes, and `prefers-reduced-motion` rules are present; zero `innerHTML`/`setInterval`/`fetch` overrides or `backdrop-filter` on `<mark>`.
+6. `python3 tools/agarmor_harness.py check` exits 0 with all JS bundles valid, APK v2/v3 verified on disk, `METRIC` >= 100.0 (capped at 100.0), zero `do_not_touch` edits, and zero `pm install` calls.
