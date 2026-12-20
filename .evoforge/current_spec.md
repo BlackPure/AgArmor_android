@@ -1,53 +1,50 @@
-# UX-15 — Image & Diagram Lightbox Pinch-Zoom Viewer (`media_lightbox.js`)
+# UX-16 — Smart Native Back-Button Sync with Modals & Swipe History
 
-## Objective
-Add a lightweight, pure-ES5 fullscreen lightbox for chat images (`<img>`) and rendered diagrams (`<svg>`, e.g. Mermaid/charts) with pinch-to-zoom, double-tap zoom, pan, and swipe-down dismissal — tuned for 360–430px Android WebViews and Mali GPUs.
+## Goal
+Route Android hardware/gesture Back presses through active AgArmor overlays (`#aero-media-lightbox`, `#aero-sheet-overlay`, `#aero-chat-search`) and any in-progress edge swipe gesture before walking WebView history or finishing `MainActivity`, keeping swipe-history state in sync and preserving clean focus/visual state.
 
-## Exact Files to Create / Edit
-1. **Create** `web/src/patches/media_lightbox.js` (pure ES5 IIFE, <=340 lines, trailing LF).
-2. **Edit** `web/src.manifest` — append `bundle iife patches/media_lightbox.js` / `src/patches/media_lightbox.js` immediately after `patches/msg_actions.js`.
-3. **Edit** `web/index.html` — insert `<script src="./generated/patches/media_lightbox.js"></script>` immediately after `msg_actions.js` and strictly before `./generated/bridge.core.js`.
-4. **Edit** `web/src/patches/layout_harmony.js` — add `lightbox: 2147483005` to `Z_SCALE`, `--aero-z-lightbox:2147483005;` to `:root`, and `#aero-media-lightbox{z-index:var(--aero-z-lightbox);}` (above `#aero-sheet-overlay` at `2147483000`).
-5. **Edit** `web/src/patches/swipe_nav.js` — add `#aero-media-lightbox` to `BLOCKED_SEL` so edge back-swipes never trigger while viewing/panning media.
+## Files to Edit (no new files, no manifest/index edits, no `do_not_touch` edits)
+1. `app/src/main/java/com/agy/ui/lifecycle/BackNavigator.java`
+   - Keep existing `public static boolean handle(WebView webView)` overload intact for backwards compatibility.
+   - Add `public static void handle(WebView webView, Runnable fallback)` (Android SDK only, no AndroidX, `targetSdkVersion 28` safe).
+   - If `webView == null`, immediately invoke `fallback` (if non-null) and return.
+   - Guard against rapid double-Back race with a main-thread `AtomicBoolean IN_FLIGHT` flag (reset on callback/error or short 350ms `webView.postDelayed` safety timeout so a stalled renderer never locks Back).
+   - Execute a single pure-ES5 `webView.evaluateJavascript(...)` probe:
+     - Prefer `window.__agBackHandler()` if registered; otherwise probe directly in z-index priority order:
+       1. `window.__agMediaLightbox && __agMediaLightbox.isOpen()` -> `close()` -> return `'lightbox'`
+       2. `window.__agControlSheet && __agControlSheet.isOpen()` -> `close()` -> return `'sheet'`
+       3. `window.__agChatSearch && __agChatSearch.isOpen()` -> `close()` -> return `'search'`
+       4. `window.__agSwipeNav && __agSwipeNav.cancelGesture && __agSwipeNav.cancelGesture()` -> return `'gesture'`
+       5. Else return `'none'`.
+   - Wrap `evaluateJavascript` in `try/catch (Throwable)`; on `'none'` or error, call `webView.goBack()` if `webView.canGoBack()`, else invoke `fallback`.
+   - Trigger optional `haptic('tick')` inside JS only when an overlay/gesture is dismissed (`lightbox`/`sheet`/`search`).
+2. `app/src/main/java/com/agy/ui/MainActivity.java`
+   - In `onBackPressed()` (around line 363), call `BackNavigator.handle(webViewHost != null ? webViewHost.getWebView() : null, fallback)`.
+   - Inside `fallback`, guard `!isFinishing() && (Build.VERSION.SDK_INT < 17 || !isDestroyed())` before invoking `MainActivity.super.onBackPressed()`.
+3. `web/src/patches/control_sheet.js` (keep strictly `<350` lines, pure ES5)
+   - In `closeSheet()` (line 290), reset `drag = null` and remove `ag-dragging` / inline `sheet.style.transform` so closing mid-drag via hardware Back leaves no stale pointer/transform state.
+   - Add idempotent guard `window.__AG_BACK_SYNC__` installing `window.__agBackHandler` with exact priority order (`lightbox -> sheet -> search -> swipe cancelGesture -> 'none'`), plus optional `tick` haptic on overlay close.
+   - Register `window.__agControlSheet` unchanged; no new `setInterval`, `MutationObserver`, or `innerHTML`.
+4. `web/src/patches/swipe_nav.js` (keep strictly `<350` lines, pure ES5)
+   - Add `cancelGesture()` returning `true` if a `track` gesture was active (clears `track = null`, `hapticArmed = false`, calls `hidePill()`), else `false`.
+   - Export `cancelGesture` and `syncHistory: recordCurrentIfConv` on `window.__agSwipeNav` alongside existing keys (`installed`, `getLastConversation`, `getLastTitle`, `isEnabled`, `setEnabled`).
+   - Call `recordCurrentIfConv()` on `visibilitychange` (only if `document.visibilityState === 'visible'`) or existing `popstate` so remembered `lastConv` / `lastTitle` stays accurate after native `webView.goBack()`.
+5. Rebuild generated bundles via `python3 tools/agarmor_harness.py check` (updates `web/generated/patches/control_sheet.js` and `web/generated/patches/swipe_nav.js`).
 
-*(Do NOT touch `web/main.js`, `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `Core*.java`, `armor/**`, or run `pm install`.)*
-
-## Guards, Selectors & Public API
-- Idempotency guard: `window.__AG_MEDIA_LIGHTBOX__ = true` (early return if set).
-- Singletons: `<style id="aero-media-lightbox-style">`, `<div id="aero-media-lightbox" role="dialog" aria-modal="true" aria-label="Media preview" aria-hidden="true">`.
-- Expose `window.__agMediaLightbox = { installed: true, open: openMedia, close: closeLightbox, isOpen: isOpen, getScale: getScale, resetView: resetView }`.
-- **Eligible media filter** (delegated capture-free click/tap on `document`, ignoring synthetic double-clicks inside UI chrome):
-  - Ignore inside `aside, [data-sidebar], button, a[href], [role="button"], [id^="aero-"], [data-aero-code-bar], [data-aero-msg-actions], .monaco-editor, .xterm, [data-no-lightbox]`.
-  - `<img>`: `complete !== false`, rendered box `>= 72x72` px (excludes avatars, emojis, tiny icons).
-  - `<svg>`: rendered box `>= 120x80` px (catches diagrams/Mermaid/charts, skips UI icons).
-  - Also ignore elements whose `src`/`alt` indicates avatar/icon (`avatar|emoji|icon` check on class/alt optional, never blocks large diagrams).
-- **Trigger ergonomics**: single tap on eligible diagram/image opens lightbox immediately if not inside an interactive link/button; double-tap inside the open viewer toggles `1x` <-> `2.2x` centered on the tap point.
-- **Safe rendering**:
-  - `<img>`: create fresh `<img>` node setting `src`/`alt` attributes directly (never `innerHTML`).
-  - `<svg>`: `svg.cloneNode(true)`, remove any `<script>`, `<foreignObject>`, and `on*` attributes; ensure explicit `viewBox` or fallback `width`/`height` so it scales crisply.
-  - Zero `innerHTML`/`outerHTML`, zero `setInterval`, zero `fetch` overrides, zero `MutationObserver`.
-
-## Gesture Physics & Accessibility
-- State: `{ scale, tx, ty }` clamped to `scale` in `[1, 4]` and pan bounded to keep content partially inside viewport (`clampPan`).
-- Single-finger drag when `scale > 1.05`: pans smoothly via `transform: translate3d(tx, ty, 0) scale(s)` (applied only to the single stage media node during open view — no `will-change` when closed).
-- Single-finger vertical swipe down when `scale <= 1.05`: tracks downward delta, fades backdrop opacity proportionally, and dismisses when `dy > 96px` or velocity `> 0.55 px/ms`; otherwise snaps back cleanly.
-- Two-finger pinch (`touchstart`/`touchmove` with `touches.length === 2`): updates `scale` around the pinch midpoint.
-- Controls: top bar with zoom indicator (`100%` `textContent`, `aria-live="polite"`), `1x` Reset button (shown when zoomed), and `Close` (`×`) button (`>= 40x40px` touch target, `aria-label="Close media preview"`).
-- Keyboard & lifecycle: `Escape` closes and restores focus to opener; `+`/`-`/`0` adjust zoom; `visibilitychange` cancels active drag; backdrop tap outside media closes.
-- Optional haptics: `window.__agHaptics.trigger('tick' | 'light')` wrapped in `try/catch`.
-- Touch listeners use `{ passive: true }` except active in-viewer `touchmove` while panning/pinching/swiping-down (gated strictly to `isOpen === true`).
+## Guards & Edge Cases
+- Pure ES5 only in JS (`var`, `function`, no `const`/`let`/arrows/template literals/`?.`/`??`).
+- `closeLightbox()` returns `undefined`, so always check `isOpen()` first and return `'lightbox'` after calling `close()`.
+- Never call `super.onBackPressed()` after `onDestroy()` / `isFinishing()`; never leak `IN_FLIGHT = true` if WebView throws.
+- Respect `aero_swipe_enabled` and `window.__agHaptics` availability with `try/catch`.
 
 ## Dark & Light Mode Styling
-- Closed state: `opacity:0; pointer-events:none; display:flex;` (zero layout/scroll blocking).
-- **Dark (`html:not(.light), html.dark`)**: backdrop `rgba(6, 10, 22, 0.90)` with single-layer `backdrop-filter: blur(14px)`; chrome buttons `rgba(15, 23, 44, 0.88)`, border `1px solid rgba(147, 183, 255, 0.24)`, text `#edf3ff`, focus ring `#7da6ff`; subtle hairline around white/transparent SVGs (`background: rgba(255,255,255,0.03)`).
-- **Light (`html.light`)**: backdrop `rgba(241, 245, 249, 0.92)` with `backdrop-filter: blur(14px)`; chrome buttons `rgba(255, 255, 255, 0.90)`, border `1px solid rgba(15, 23, 42, 0.14)`, text `#0f172a`, focus ring `#0284c7`; clean paper backing for diagrams (`background: rgba(255,255,255,0.92)`).
-- Safe-area top/bottom/side padding using `--aero-safe-*` tokens; Aero Comfortaa font for badge/buttons.
-- `@media (prefers-reduced-motion: reduce)`: `transition: none !important;`.
+- No new persistent chrome or overlays. Ensure Back-driven dismissal cleanly clears `.ag-open`, `.ag-dragging`, inline `transform`/`opacity`, and `aria-hidden` on `#aero-media-lightbox`, `#aero-sheet-overlay`, and `#aero-chat-search` so no frosted backdrop scrim or dimmed layer lingers in either `html:not(.light)` / `html.dark` or `html.light`.
+- Restore focus cleanly to the opener (`#aero-pill`, lightbox opener, or search trigger) so existing dark (`#7da6ff`) and light (`#0284c7`) `:focus-visible` rings render accurately.
+- Honor existing `prefers-reduced-motion: reduce` instant-close rules without adding new GPU layers (`will-change`/`translateZ`).
 
 ## Acceptance Checks
-1. `web/src/patches/media_lightbox.js` exists, pure ES5, `<=340` lines, balanced JS/CSS delimiters, no `innerHTML`/`setInterval`/`fetch`/`will-change`/`translateZ` outside active transform.
-2. Registered in `web/src.manifest` and `web/index.html` strictly after `msg_actions.js` and before `bridge.core.js`; generated bundles match src.
-3. `layout_harmony.js` defines `--aero-z-lightbox: 2147483005` and binds `#aero-media-lightbox`; `swipe_nav.js` includes `#aero-media-lightbox` in `BLOCKED_SEL`.
-4. Full dark (`html:not(.light)`/`html.dark`), light (`html.light`), `:focus-visible`, ARIA dialog semantics, and `prefers-reduced-motion` rules present.
-5. Zero `do_not_touch` files modified, no `prd.json` edits, no `pm install` calls.
-6. `python3 tools/agarmor_harness.py check` exits `0` (all web bundles valid, v2/v3 APK verified on disk, `METRIC` non-decreasing).
+1. `git status` shows only `BackNavigator.java`, `MainActivity.java`, `web/src/patches/control_sheet.js`, `web/src/patches/swipe_nav.js`, and matching `web/generated/patches/*.js` (plus `.evoforge/current_spec.md`); zero `do_not_touch` edits and zero `pm install`.
+2. Pure ES5 static check passes with zero ES6+ tokens and balanced JS/CSS delimiters; both JS files are `<350` lines with trailing LF.
+3. Priority trace confirmed in code: `lightbox` -> `sheet` -> `search` -> `cancelGesture` -> `webView.canGoBack()/goBack()` -> guarded `super.onBackPressed()`.
+4. `BackNavigator.handle(WebView)` legacy overload remains present; `control_sheet.js` resets `drag = null` on close; `swipe_nav.js` exposes `cancelGesture` and `syncHistory`.
+5. `python3 tools/agarmor_harness.py check` exits `0` with all 23 web bundles verified, APK v2/v3 signed and verified, and `METRIC` non-decreasing (`100.0`).

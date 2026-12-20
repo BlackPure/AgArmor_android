@@ -111,7 +111,7 @@
       "id": "UX-16",
       "priority": 16,
       "title": "Smart Native Back-Button Sync with Modals & Swipe History",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Upgrade BackNavigator.java and web/src/patches/control_sheet.js + swipe_nav.js so Android hardware/gesture Back first closes open Aero Control Sheet / Lightbox / Chat Search overlays cleanly before walking WebView history."
     },
     {

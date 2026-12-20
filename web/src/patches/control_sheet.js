@@ -190,7 +190,7 @@
     if (!document.body) return null;
     injectStyles();
 
-    var overlay = el('div'); overlay.id = OVERLAY_ID;
+    var overlay = el('div'); overlay.id = OVERLAY_ID; overlay.setAttribute('aria-hidden', 'true');
     var sheet = el('div'); sheet.id = 'aero-sheet';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'aero-sheet-title');
     var handle = el('div'); handle.id = 'aero-sheet-handle'; handle.setAttribute('aria-hidden', 'true');
@@ -282,18 +282,24 @@
 
   function openSheet() {
     if (!buildSheet()) return false;
-    lastFocused = document.activeElement; sheetOpen = true; syncControls();
-    ui.overlay.classList.add('ag-open'); syncPillAria(); refreshStatus();
+    lastFocused = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : document.getElementById('aero-pill');
+    sheetOpen = true; syncControls();
+    ui.overlay.style.opacity = ''; ui.overlay.classList.add('ag-open'); ui.overlay.setAttribute('aria-hidden', 'false');
+    syncPillAria(); refreshStatus();
     try { ui.closeBtn.focus(); } catch (_) {}
     return true;
   }
   function closeSheet() {
     if (!sheetOpen) return false;
-    sheetOpen = false;
-    if (ui) { ui.overlay.classList.remove('ag-open'); ui.sheet.classList.remove('ag-dragging'); ui.sheet.style.transform = ''; }
+    sheetOpen = false; drag = null;
+    if (ui) {
+      ui.overlay.classList.remove('ag-open'); ui.overlay.setAttribute('aria-hidden', 'true'); ui.overlay.style.opacity = '';
+      ui.sheet.classList.remove('ag-dragging'); ui.sheet.style.transform = '';
+    }
     syncPillAria();
-    try { if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus(); } catch (_) {}
-    lastFocused = null; return true;
+    var restore = lastFocused; lastFocused = null;
+    try { if (restore && restore.isConnected !== false && typeof restore.focus === 'function') restore.focus(); } catch (_) {}
+    return true;
   }
   function toggleSheet() { return sheetOpen ? closeSheet() : openSheet(); }
   function isOpen() { return sheetOpen; }
@@ -318,4 +324,26 @@
     installed: true, open: openSheet, close: closeSheet, toggle: toggleSheet,
     isOpen: isOpen, refreshStatus: refreshStatus, getPrefs: getPrefs
   };
+
+  if (!window.__AG_BACK_SYNC__) {
+    window.__AG_BACK_SYNC__ = true;
+    window.__agBackHandler = function () {
+      try {
+        if (window.__agMediaLightbox && typeof window.__agMediaLightbox.isOpen === 'function' && window.__agMediaLightbox.isOpen()) {
+          if (typeof window.__agMediaLightbox.close === 'function') window.__agMediaLightbox.close();
+          haptic('tick'); return 'lightbox';
+        }
+        if (window.__agControlSheet && typeof window.__agControlSheet.isOpen === 'function' && window.__agControlSheet.isOpen()) {
+          if (typeof window.__agControlSheet.close === 'function') window.__agControlSheet.close();
+          haptic('tick'); return 'sheet';
+        }
+        if (window.__agChatSearch && typeof window.__agChatSearch.isOpen === 'function' && window.__agChatSearch.isOpen()) {
+          if (typeof window.__agChatSearch.close === 'function') window.__agChatSearch.close();
+          haptic('tick'); return 'search';
+        }
+        if (window.__agSwipeNav && typeof window.__agSwipeNav.cancelGesture === 'function' && window.__agSwipeNav.cancelGesture()) return 'gesture';
+      } catch (_) {}
+      return 'none';
+    };
+  }
 })();

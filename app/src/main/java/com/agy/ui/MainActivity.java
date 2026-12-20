@@ -361,9 +361,14 @@ public class MainActivity extends Activity
 
     @Override
     public void onBackPressed() {
-        if (!BackNavigator.handle(webViewHost != null ? webViewHost.getWebView() : null)) {
-            super.onBackPressed();
-        }
+        BackNavigator.handle(webViewHost != null ? webViewHost.getWebView() : null, new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
+                    MainActivity.super.onBackPressed();
+                }
+            }
+        });
     }
 
     private void requestStoragePermissions() {

@@ -47,7 +47,7 @@
   function setEnabled(flag) {
     swipeEnabled = !!flag;
     try { if (window.localStorage) window.localStorage.setItem(ENABLED_KEY, swipeEnabled ? 'true' : 'false'); } catch (_) {}
-    if (!swipeEnabled) { track = null; hidePill(); }
+    if (!swipeEnabled) cancelGesture();
     return swipeEnabled;
   }
 
@@ -89,6 +89,7 @@
 
   recordCurrentIfConv();
   window.addEventListener('popstate', recordCurrentIfConv, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') recordCurrentIfConv(); }, { passive: true });
   setInterval(recordCurrentIfConv, 1500);
 
   function injectStyles() {
@@ -329,11 +330,18 @@
     }
   }
 
+  function cancelGesture() {
+    if (!track) return false;
+    track = null; hapticArmed = false; hidePill();
+    return true;
+  }
+
   document.addEventListener('touchend', finishTouch, { passive: true, capture: true });
-  document.addEventListener('touchcancel', function () { track = null; hapticArmed = false; hidePill(); }, { passive: true, capture: true });
+  document.addEventListener('touchcancel', cancelGesture, { passive: true, capture: true });
 
   window.__agSwipeNav = {
     installed: true, getLastConversation: function () { return lastConv; },
-    getLastTitle: function () { return lastTitle; }, isEnabled: isEnabled, setEnabled: setEnabled
+    getLastTitle: function () { return lastTitle; }, isEnabled: isEnabled, setEnabled: setEnabled,
+    cancelGesture: cancelGesture, syncHistory: recordCurrentIfConv
   };
 })();

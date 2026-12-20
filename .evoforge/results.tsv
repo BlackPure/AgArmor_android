@@ -14,3 +14,4 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 13	UX-13	KEEP	100.0	Reading Progress Hairline & Top Header Depth (reading_bar.js)
 14	UX-14	KEEP	100.0	Message Quick-Action Toolbar (msg_actions.js)
 15	UX-15	KEEP	100.0	Image & Diagram Lightbox Pinch-Zoom Viewer (media_lightbox.js)
+16	UX-16	KEEP	100.0	Smart Native Back-Button Sync with Modals & Swipe History
