@@ -1,6 +1,6 @@
 {
   "project": "AgArmor-Android",
-  "version": 1,
+  "version": 2,
   "items": [
     {
       "id": "UX-01",
@@ -71,6 +71,62 @@
       "title": "Density Presets, Font Scale & Full A11y Polish",
       "status": "done",
       "acceptance": "Wire aero-density-compact / aero-density-cozy and aero-font-scale CSS custom properties cleanly across chat & sidebar with full aria-label/role attributes and zero lint/warning issues."
+    },
+    {
+      "id": "UX-11",
+      "priority": 11,
+      "title": "Cross-Patch Mobile Layout Harmony & Z-Index Audit",
+      "status": "pending",
+      "acceptance": "Audit all patches in web/src/patches/ (aero_ui, visual_polish, code_ux, scroll_fab, control_sheet, composer_polish, quick_chips, swipe_nav, conn_hud, density_a11y) to guarantee zero viewport overlap on 360px-430px phone screens, unified z-index scale, coordinated safe-area offsets, and zero redundant MutationObservers."
+    },
+    {
+      "id": "UX-12",
+      "priority": 12,
+      "title": "In-Chat Search & Message Jump Bar (chat_search.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/chat_search.js (guard __AG_CHAT_SEARCH__) triggered from Aero Control Sheet or Ctrl+F, rendering a sleek frosted floating search bar with live match highlighting, prev/next jump buttons, match counter, and Escape/close cleanup."
+    },
+    {
+      "id": "UX-13",
+      "priority": 13,
+      "title": "Reading Progress Hairline & Top Header Depth (reading_bar.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/reading_bar.js (guard __AG_READING_BAR__) rendering an ultra-subtle 2px frosted gradient scroll-progress hairline along the top edge of active conversations that smoothly fades out when idle."
+    },
+    {
+      "id": "UX-14",
+      "priority": 14,
+      "title": "Message Quick-Action Toolbar (msg_actions.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/msg_actions.js (guard __AG_MSG_ACTIONS__) adding non-intrusive Copy Text / Quote-to-Composer actions on assistant messages with haptic confirmation and toast feedback without breaking native buttons."
+    },
+    {
+      "id": "UX-15",
+      "priority": 15,
+      "title": "Image & Diagram Lightbox Pinch-Zoom Viewer (media_lightbox.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/media_lightbox.js (guard __AG_MEDIA_LIGHTBOX__) allowing double-tap or tap-to-expand on chat images/SVGs into a frosted dark backdrop with pinch/double-tap zoom, pan, and swipe-down to dismiss."
+    },
+    {
+      "id": "UX-16",
+      "priority": 16,
+      "title": "Smart Native Back-Button Sync with Modals & Swipe History",
+      "status": "pending",
+      "acceptance": "Upgrade BackNavigator.java and web/src/patches/control_sheet.js + swipe_nav.js so Android hardware/gesture Back first closes open Aero Control Sheet / Lightbox / Chat Search overlays cleanly before walking WebView history."
+    },
+    {
+      "id": "UX-17",
+      "priority": 17,
+      "title": "Aero Control Sheet Live Diagnostics & Custom Accent Presets",
+      "status": "pending",
+      "acceptance": "Enhance web/src/patches/control_sheet.js with 4 curated frosted accent palettes (Aero Midnight, Emerald Terminal, Amber Dusk, Rose Quartz) persisted in localStorage, plus one-tap toggle for Quick Search & Copy Diagnostics."
+    },
+    {
+      "id": "UX-18",
+      "priority": 18,
+      "title": "Mobile Frame-Budget, Idle Throttling & Memory Hygiene Audit",
+      "status": "pending",
+      "acceptance": "Audit all timers/intervals/MutationObservers across web/src/patches/*.js so every background poll pauses cleanly on document.visibilityState==='hidden', uses rAF debouncing for scroll/DOM observers, and leaves zero detached listeners."
     }
   ]
 }
