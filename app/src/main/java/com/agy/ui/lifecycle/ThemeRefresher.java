@@ -3,6 +3,7 @@ package com.agy.ui.lifecycle;
 import android.app.Activity;
 import android.view.View;
 
+import com.agy.theme.ThemeColors;
 import com.agy.theme.ThemeManager;
 import com.agy.ui.splash.SplashController;
 import com.agy.ui.webview.WebViewHost;
@@ -20,7 +21,8 @@ public final class ThemeRefresher {
             theme.applyToActivity(activity);
         }
         if (rootLayout != null) {
-            rootLayout.setBackgroundColor(theme != null ? theme.getBackgroundColor() : 0xFF101010);
+            rootLayout.setBackgroundColor(
+                    theme != null ? theme.getSplashBackgroundColor() : ThemeColors.COLOR_DARK);
         }
         if (splash != null) {
             splash.refresh();

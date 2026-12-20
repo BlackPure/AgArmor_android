@@ -181,7 +181,7 @@
       "id": "UX-26",
       "priority": 26,
       "title": "Native Splash Screen Accent Harmonization",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Harmonize NativeSplashDotsView.java / SplashLoadingHtml.java / SplashController.java with the persisted Aero accent palette from ThemePrefs so app cold-start matches the chosen theme seamlessly without flashing."
     },
     {

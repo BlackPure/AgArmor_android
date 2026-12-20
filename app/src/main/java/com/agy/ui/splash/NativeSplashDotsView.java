@@ -14,10 +14,13 @@ import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
 import com.agy.R;
+import com.agy.theme.ThemeColors;
+import com.agy.theme.ThemePrefs;
+import com.agy.theme.ThemeResolver;
 
 /**
  * Clean, lightweight native splash loading view.
- * Displays a smooth pulsing gray Antigravity logo with seamless entrance fade.
+ * Displays a smooth pulsing accent-harmonized Antigravity logo with seamless entrance fade.
  */
 public class NativeSplashDotsView extends View {
 
@@ -30,6 +33,8 @@ public class NativeSplashDotsView extends View {
     private float entranceAlpha = 0f;
     private float pulseAlpha = 1f;
     private boolean isDark = true;
+    private String accent = ThemeColors.ACCENT_MIDNIGHT;
+    private Integer explicitTintColor = null;
 
     public NativeSplashDotsView(Context context) {
         super(context);
@@ -50,6 +55,20 @@ public class NativeSplashDotsView extends View {
         float density = getResources().getDisplayMetrics().density;
         logoSizePx = 56.0f * density;
 
+        try {
+            Context ctx = getContext();
+            if (ctx != null) {
+                Context appCtx = ctx.getApplicationContext();
+                Context prefCtx = appCtx != null ? appCtx : ctx;
+                int mode = ThemePrefs.load(prefCtx);
+                isDark = ThemeResolver.isDark(mode, ctx);
+                accent = ThemePrefs.loadAccent(prefCtx);
+            }
+        } catch (Throwable ignored) {
+            isDark = true;
+            accent = ThemeColors.ACCENT_MIDNIGHT;
+        }
+
         updateTint();
 
         try {
@@ -59,22 +78,42 @@ public class NativeSplashDotsView extends View {
     }
 
     public void setDotColor(int color) {
-        // Adapt dark/light mode from theme color
-        isDark = (color == android.graphics.Color.WHITE);
+        if (color == android.graphics.Color.WHITE) {
+            isDark = true;
+            explicitTintColor = null;
+        } else if (color == android.graphics.Color.BLACK) {
+            isDark = false;
+            explicitTintColor = null;
+        } else {
+            explicitTintColor = color;
+        }
         updateTint();
         invalidate();
     }
 
     public void setDark(boolean dark) {
         isDark = dark;
+        explicitTintColor = null;
         updateTint();
         invalidate();
     }
 
+    public void setAccent(String accent) {
+        this.accent = ThemeColors.normalizeAccent(accent);
+        this.explicitTintColor = null;
+        updateTint();
+        invalidate();
+    }
+
+    public String getAccent() {
+        return accent;
+    }
+
     private void updateTint() {
-        // Material neutral gray: #9AA0A6 for dark mode, #5F6368 for light mode
-        int gray = isDark ? 0xFF9AA0A6 : 0xFF5F6368;
-        logoPaint.setColorFilter(new PorterDuffColorFilter(gray, PorterDuff.Mode.SRC_IN));
+        int tint = (explicitTintColor != null)
+                ? explicitTintColor
+                : ThemeColors.accentColor(isDark, accent);
+        logoPaint.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN));
     }
 
     public void startAnimation() {

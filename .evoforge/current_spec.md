@@ -1,47 +1,59 @@
-# UX-25 — Unified Aero Feature-Flag Toggles inside Control Sheet
+# UX-26 — Native Splash Screen Accent Harmonization
 
-## Architecture & Rationale
-`web/src/patches/control_sheet.js` is already at 349/350 lines. Mirror the proven `accent_themes.js` / `export_chat.js` plugin pattern: add a standalone pure-ES5 patch `web/src/patches/feature_flags.js` that applies instant CSS/API gating synchronously at load and mounts a collapsible **Modules** card inside `#aero-sheet .ag-ctrl-list` without modifying `control_sheet.js`.
+## Goal
+Eliminate cold-start color/accent mismatch by harmonizing the native splash logo view, loading dots HTML, retry/error overlay HTML, and splash container background with the persisted Aero theme mode and accent preset (`midnight`, `emerald`, `amber`, `rose`) from `ThemePrefs` (`agy_prefs` / `aero_accent_preset_v1`).
 
-## Files to Create / Edit
-- **Create** `web/src/patches/feature_flags.js` (pure ES5 IIFE, LF + trailing LF, <=290 lines)
-- **Edit** `web/src.manifest` (preserve CRLF): add `bundle iife patches/feature_flags.js` + `src/patches/feature_flags.js` immediately after `export_chat.js`
-- **Edit** `web/index.html` (preserve CRLF): add `<script src="./generated/patches/feature_flags.js"></script>` immediately after `export_chat.js` and strictly before `bridge.core.js`
-- **Generated**: rebuild `web/generated/patches/feature_flags.js` via `python3 tools/agarmor_harness.py check`
-- **Do NOT edit**: `control_sheet.js` (at 349L cap), `tools/agarmor_harness.py`, `web/main.js`, `armor/**`, `app/src/main/java/com/agy/oauth/**`, `Core*.java`, `.evoforge/prd.json`; NEVER run `pm install`.
+## Files to Edit (Java only; zero web bundle bloat)
+1. `app/src/main/java/com/agy/theme/ThemeColors.java`
+   - Keep existing constants, `isValidAccent`, `normalizeAccent`, `barColor`, and `dividerColor` unchanged.
+   - Add single-source accent helpers matching `web/src/patches/accent_themes.js`:
+     - `accentColor(boolean dark, String accent)` -> dark: `0xFF7DA6FF` / `0xFF34D399` / `0xFFFBBF24` / `0xFFF472B6`; light: `0xFF0284C7` / `0xFF059669` / `0xFFD97706` / `0xFFDB2777`.
+     - `accentHex(boolean dark, String accent)` -> matching lowercase `#rrggbb` string.
+     - `accentInkHex(boolean dark, String accent)` -> high-contrast Retry button fill/ink: dark `#0b1020` text on accent bg; light `#ffffff` text on darker ink (`#0369a1` / `#047857` / `#b45309` / `#be123c`, WCAG AA >=4.5:1 for 13px button text).
+     - `accentPaletteHex(boolean dark, String accent)` -> 3-element `String[]` dot gradient palette:
+       - `midnight`: dark `["#7da6ff","#ae9aff","#f2a6c8"]`, light `["#0284c7","#6366f1","#ec4899"]`
+       - `emerald`: dark `["#34d399","#2dd4bf","#a7f3d0"]`, light `["#059669","#0d9488","#10b981"]`
+       - `amber`: dark `["#fbbf24","#fb923c","#f472b6"]`, light `["#d97706","#ea580c","#db2777"]`
+       - `rose`: dark `["#f472b6","#c084fc","#7da6ff"]`, light `["#db2777","#9333ea","#2563eb"]`
+     - `splashBackgroundColor(boolean dark, String accent)` -> delegates to `barColor(dark, accent)` for seamless system-bar/splash continuity.
+     - `splashBackgroundHex(boolean dark, String accent)` -> lowercase `#rrggbb` via `String.format(Locale.US, "#%06x", 0xFFFFFF & splashBackgroundColor(dark, accent))`.
+2. `app/src/main/java/com/agy/theme/ThemeController.java` & `ThemeManager.java`
+   - Expose `getAccentHex()`, `getAccentPaletteHex()`, `getAccentInkHex()`, `getSplashBackgroundColor()`, and `getSplashBackgroundHex()` delegating to `ThemeColors` with `isDark()` and `this.accent` (preserving all existing methods/signatures).
+3. `app/src/main/java/com/agy/ui/splash/NativeSplashDotsView.java`
+   - In `init()`, safely load persisted mode (`ThemePrefs.load`) and accent (`ThemePrefs.loadAccent`) via `ThemeResolver.isDark(...)` inside `try/catch (Throwable)`, falling back to `isDark=true` and `ThemeColors.ACCENT_MIDNIGHT`.
+   - Update `updateTint()` to apply `ThemeColors.accentColor(isDark, accent)` (`PorterDuff.Mode.SRC_IN`) unless an explicit non-B/W color override is passed.
+   - Add `setAccent(String accent)` and `getAccent()`; preserve backward-compatible `setDark(boolean)` and `setDotColor(int)` (`WHITE`->dark+accent, `BLACK`->light+accent, other->explicit tint override).
+4. `app/src/main/java/com/agy/ui/splash/SplashLoadingHtml.java`
+   - Keep 2-arg `getLoadingHtml(fg, bg)` and `load(wv, fg, bg)` delegating to midnight dark/light fallback (no breaking changes).
+   - Add `getLoadingHtml(fg, bg, String[] dotColors)` and `load(wv, fg, bg, String[] dotColors)`.
+   - Color the 3 authentic bouncing dots (`3px`, `2px` gap, `1.6s`, `0/120/240ms`) with `--d1`, `--d2`, `--d3` and a subtle dot glow (`0 0 6px`) plus an ultra-soft center ambient radial tint on `body`; preserve no `prefers-color-scheme` rule.
+   - Add `@media (prefers-reduced-motion: reduce)` disabling bounce animation.
+   - Sanitize all injected color literals with strict `#rrggbb` regex validation (fallback to safe defaults) to prevent CSS/HTML injection.
+5. `app/src/main/java/com/agy/ui/splash/SplashOverlayHtml.java`
+   - Keep existing 5-arg `show(...)` / `getOverlayHtml(...)` delegating with safe midnight accent fallback.
+   - Add 7-arg overloads accepting `accentHex` and `accentInkHex` (with strict `#rrggbb` validation) so the Retry button and subtle secondary borders harmonize with the active Aero preset in both dark and light modes, plus `focus-visible` outline and `prefers-reduced-motion` guard.
+6. `app/src/main/java/com/agy/ui/splash/SplashController.java`
+   - Paint `this.view.setBackgroundColor(safeSplashBg())` on init, `setVisible()`, and `refresh()` (eliminating cold-start white/black frame flash before WebView HTML parses; null-safe if `theme == null`).
+   - Pass `theme.getSplashBackgroundHex()`, `theme.getAccentPaletteHex()`, `theme.getAccentHex()`, and `theme.getAccentInkHex()` into `SplashLoadingHtml.load(...)` and `SplashOverlayHtml.show(...)`.
+   - Track `lastKey` (`dark + ":" + accent`) so `refresh()` reloads `MODE_LOADING` only when not dismissed and mode or accent actually changed; avoid redundant WebView reloads.
+7. `app/src/main/java/com/agy/ui/MainActivity.java` (line 156) & `app/src/main/java/com/agy/ui/lifecycle/ThemeRefresher.java` (line 23)
+   - Use `themeManager.getSplashBackgroundColor()` for `rootLayout` background so the root frame matches the status/nav bars and splash HTML identically from frame 0.
 
-## Guards & Runtime Contract
-- Idempotency guard: `if (window.__AG_FEATURE_FLAGS__) return; window.__AG_FEATURE_FLAGS__ = true;`
-- Singleton IDs/attrs: `<style id="aero-feature-flags-style">`, card `[data-aero-ff-ui="1"]` (`role="region"`, `aria-label="Aero Modules"`), collapsible panel `#aero-ff-panel` toggled via button with `aria-expanded` / `aria-controls`.
-- Public API: `window.__agFeatureFlags = { installed: true, isEnabled, setEnabled, getAll, resetAll, refreshUi }`.
-- Feature registry (default `true` for all 6; instant toggle + `localStorage` persistence in `try/catch`):
-  1. `quick_chips` (`aero_ff_quick_chips`, root class `aero-off-quick-chips`) -> hides `#aero-quick-chips` (`display:none!important`)
-  2. `reading_bar` (`aero_ff_reading_bar`, root class `aero-off-reading-bar`) -> hides `#aero-reading-bar, #aero-reading-bar-depth` (`display:none!important`) and calls `__agReadingBar.hide()` when disabled
-  3. `msg_actions` (`aero_ff_msg_actions`, root class `aero-off-msg-actions`) -> hides `[data-aero-msg-actions]` (`display:none!important`)
-  4. `code_toolbar` (`aero_ff_code_toolbar`, root class `aero-off-code-toolbar`) -> hides `[data-aero-code-bar], [data-aero-code-expand]` (`display:none!important`), AND restores `.aero-code-pre.aero-code-collapsed{max-height:none!important;overflow:auto!important;}` + `.aero-code-pre.aero-code-collapsed::after{display:none!important;}` + `.aero-code-has-expand{border-radius:12px!important;}` so long code blocks never get stuck clipped
-  5. `scroll_fab` (`aero_ff_scroll_fab`, root class `aero-off-scroll-fab`) -> hides `#aero-scroll-fab` (`display:none!important;pointer-events:none!important`)
-  6. `haptics` (reuses existing `aero_haptics_enabled` key — NO duplicate key!) -> delegates to `window.__agHaptics.setEnabled/isEnabled` so Control Sheet's existing Haptics row stays synchronized (zero split-brain)
-- Collapsible section state persisted in `localStorage` key `aero_ff_section_open` (default `'0'` collapsed for clean sheet height). Header displays live count subtitle (`N/6 active`), chevron indicator, and a guarded `Reset` button (shown/enabled when `< 6/6` active) that restores all 6 toggles to `true` with `light` haptic feedback.
-- Cross-tab/self sync: apply `html.aero-off-*` classes synchronously on script boot before paint; listen to `storage` (passive) to re-sync classes + UI; refresh UI whenever `#aero-sheet-overlay` gains `.ag-open` or `document.visibilityState` returns visible.
+## Guards & Safety
+- Do NOT touch any `do_not_touch` file (`tools/agarmor_harness.py`, keystores/jars, `com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`).
+- Never invoke `pm install` or edit `prd.json`.
+- Guard all `ThemePrefs`/Context reads in `NativeSplashDotsView.init()` against `null`/`Throwable` so XML preview or early inflation never crashes.
+- Guard all color strings written into splash HTML with `^#[0-9a-fA-F]{6}$` validation; keep `minSdk 24` / `targetSdk 28` API compatibility (no Java 9+ APIs).
+- Preserve `SplashAnim31` cross-fade, `SplashRetryBridge` contract, and `dismiss()` idempotency.
 
-## Performance & Hygiene
-- Pure ES5 (no `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/optional chaining/nullish coalescing).
-- Zero `innerHTML`/`outerHTML`, zero `setInterval`, zero `fetch` overrides, zero `backdrop-filter`/`translateZ`/`will-change`, zero `preventDefault` on scroll/touch.
-- Mirror `export_chat.js` observer lifecycle: disconnect `bodyObserver`/`overlayObserver` on `visibilityState === 'hidden'`, reconnect when visible.
-- Mount `[data-aero-ff-ui="1"]` inside `#aero-sheet .ag-ctrl-list` immediately after `[data-aero-export-ui="1"]` (fallback: after `.ag-accent-ui`, else append).
-- Wrap DOM/storage/haptics/API calls in `try/catch (_) {}`.
-
-## Dark, Light & Accent Styling
-- Follow `control_sheet.js` / `export_chat.js` classes (`.ag-ctrl-card.ag-ctrl-col`, `.ag-row-lbl`, `.ag-row-sub`) and Aero Comfortaa typography; zero nested backdrop blur.
-- Dark (`html:not(.light)`, `html.dark`): row pill off `rgba(147,183,255,.07)` / border `rgba(147,183,255,.18)` / text `#edf3ff`; active `aria-pressed="true"` background `var(--aero-accent-soft, rgba(125,166,255,.26))`, border `var(--aero-accent-border, #cfe0ff)`, text `#fff`.
-- Light (`html.light`): row pill off `rgba(15,23,42,.04)` / border `rgba(15,23,42,.12)` / text `#0f172a`; active `aria-pressed="true"` background `var(--aero-accent-soft, rgba(2,132,199,.14))`, border `var(--aero-accent-border, #0284c7)`, text `var(--aero-accent-ink, #0369a1)`.
-- Touch targets >=40px height on header toggle, Reset, and every module switch button; `:focus-visible` 2px outline using `var(--aero-accent, #7da6ff)` (light `var(--aero-accent, #0284c7)`); `@media (prefers-reduced-motion:reduce)` disables all transitions.
-- 2-column responsive toggle grid on 360px-430px phones (`grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;`) or crisp stacked compact rows with `min-width:0`.
+## Dark + Light Mode Styling
+- Dark (`midnight` `#0b1020`, `emerald` `#071411`, `amber` `#151009`, `rose` `#160c18`): `#edf3ff` text, vivid pastel accent dots (`opacity: 0.85`), `#0b1020` ink on Retry button, subtle `rgba` radial halo.
+- Light (`midnight` `#ffffff`, `emerald` `#f4fbf8`, `amber` `#fdf8f0`, `rose` `#fdf5f9`): `#101010` text, saturated accent dots (`opacity: 0.78`), white text on high-contrast `accentInkHex` Retry button, soft low-alpha halo.
 
 ## Acceptance Checks
-1. `web/src/patches/feature_flags.js` exists, pure ES5, LF with trailing LF, <=290 lines, balanced delimiters/CSS, zero forbidden APIs.
-2. Registered in `web/src.manifest` and `web/index.html` (CRLF preserved) immediately after `export_chat.js` and before `bridge.core.js`; `web/generated/patches/feature_flags.js` matches source.
-3. Disabling each of the 6 flags persists across reload, applies immediately via `html.aero-off-*` (or `__agHaptics`), unclips collapsed `<pre>` blocks when `code_toolbar` is off, and keeps Haptics synced with `control_sheet.js`.
-4. Dark, light, all 4 accents, and `prefers-reduced-motion` render cleanly with >=40px touch targets and zero overlap at 360px width.
-5. Zero edits to `do_not_touch` files or `control_sheet.js`; zero `pm install` calls.
-6. `python3 tools/agarmor_harness.py check` exits 0 with all web bundles valid, signed APK verified on disk, and `METRIC=100.0`.
+1. All 4 presets (`midnight`, `emerald`, `amber`, `rose`) resolve matching bar, root, splash HTML bg, loading dots, Retry button, and `NativeSplashDotsView` tint in both dark and light modes with zero invalid-color fallback crashes.
+2. Existing 2-arg `SplashLoadingHtml`, 5-arg `SplashOverlayHtml`, and `NativeSplashDotsView.setDotColor(int)` signatures remain intact.
+3. Cold-start splash background matches `ThemeColors.barColor(dark, accent)` from frame 0 (no white/black flash).
+4. `prefers-reduced-motion: reduce` stops dot bounce in `SplashLoadingHtml`; WCAG contrast holds on Retry button text across all 4 presets in dark and light modes.
+5. `git status` shows only the 8 targeted Java files (plus `.evoforge/current_spec.md`); zero `do_not_touch` edits and zero `pm install`.
+6. `python3 tools/agarmor_harness.py check` exits `0` with signed APK verified and `METRIC=100.0`.

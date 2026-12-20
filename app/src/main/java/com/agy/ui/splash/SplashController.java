@@ -2,11 +2,11 @@ package com.agy.ui.splash;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Color;
 import android.view.View;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
+import com.agy.theme.ThemeColors;
 import com.agy.theme.ThemeManager;
 
 /**
@@ -28,13 +28,14 @@ public final class SplashController {
     private boolean dismissed = false;
     private boolean fatalShown = false;
     private int mode = MODE_LOADING;
+    private String lastKey = null;
 
     public SplashController(Context context, ThemeManager theme, FrameLayout root) {
         this.context = context;
         this.theme = theme;
         this.root = root;
         this.view = new WebView(context);
-        this.view.setBackgroundColor(Color.TRANSPARENT);
+        this.view.setBackgroundColor(safeSplashBg());
         android.webkit.WebSettings settings = this.view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -60,15 +61,19 @@ public final class SplashController {
     /** First render of the loading splash (before any show* call). */
     public void loadInitial() {
         mode = MODE_LOADING;
-        SplashLoadingHtml.load(view, foreground(), background());
+        view.setBackgroundColor(safeSplashBg());
+        lastKey = currentKey();
+        SplashLoadingHtml.load(view, foreground(), background(), accentPalette());
     }
 
     /** Show the animated loading splash again (startup or post-restart ready). */
     public void showLoading() {
         setVisible();
-        if (mode != MODE_LOADING) {
+        String key = currentKey();
+        if (mode != MODE_LOADING || !key.equals(lastKey)) {
             mode = MODE_LOADING;
-            SplashLoadingHtml.load(view, foreground(), background());
+            lastKey = key;
+            SplashLoadingHtml.load(view, foreground(), background(), accentPalette());
         }
     }
 
@@ -78,10 +83,12 @@ public final class SplashController {
             return;
         }
         setVisible();
-        if (mode != MODE_TRANSIENT) {
+        String key = currentKey();
+        if (mode != MODE_TRANSIENT || !key.equals(lastKey)) {
             mode = MODE_TRANSIENT;
+            lastKey = key;
             SplashOverlayHtml.show(view, "Restarting Antigravity", message,
-                    foreground(), background(), false);
+                    foreground(), background(), false, accentHex(), accentInkHex());
         }
     }
 
@@ -92,10 +99,11 @@ public final class SplashController {
         }
         fatalShown = true;
         mode = MODE_ERROR;
+        lastKey = currentKey();
         setVisible();
         SplashRetryBridge.bind(view, context, retryListener);
         SplashOverlayHtml.show(view, "Antigravity failed to start", message,
-                foreground(), background(), retryListener != null);
+                foreground(), background(), retryListener != null, accentHex(), accentInkHex());
     }
 
     /** Called when a fresh ready generation begins; errors can be shown again. */
@@ -105,6 +113,7 @@ public final class SplashController {
 
     public void setVisible() {
         dismissed = false;
+        view.setBackgroundColor(safeSplashBg());
         view.setAlpha(1f);
         if (view.getVisibility() != View.VISIBLE) {
             view.setVisibility(View.VISIBLE);
@@ -139,9 +148,11 @@ public final class SplashController {
 
     /** Re-render the splash after a theme/configuration change. */
     public void refresh() {
-        view.setBackgroundColor(Color.TRANSPARENT);
-        if (mode == MODE_LOADING && !dismissed) {
-            SplashLoadingHtml.load(view, foreground(), background());
+        view.setBackgroundColor(safeSplashBg());
+        String key = currentKey();
+        if (mode == MODE_LOADING && !dismissed && !key.equals(lastKey)) {
+            lastKey = key;
+            SplashLoadingHtml.load(view, foreground(), background(), accentPalette());
         }
     }
 
@@ -150,11 +161,40 @@ public final class SplashController {
         SplashExitInstaller.install(activity, view);
     }
 
+    private int safeSplashBg() {
+        return theme != null ? theme.getSplashBackgroundColor() : ThemeColors.COLOR_DARK;
+    }
+
+    private String currentKey() {
+        if (theme == null) {
+            return "true:" + ThemeColors.ACCENT_MIDNIGHT;
+        }
+        return theme.isDark() + ":" + theme.getAccent();
+    }
+
     private String foreground() {
-        return theme.getForegroundHex();
+        return theme != null ? theme.getForegroundHex() : ThemeColors.FG_DARK_HEX;
     }
 
     private String background() {
-        return theme.getBackgroundHex();
+        return theme != null ? theme.getSplashBackgroundHex() : ThemeColors.BG_DARK_HEX;
+    }
+
+    private String[] accentPalette() {
+        return theme != null
+                ? theme.getAccentPaletteHex()
+                : ThemeColors.accentPaletteHex(true, ThemeColors.ACCENT_MIDNIGHT);
+    }
+
+    private String accentHex() {
+        return theme != null
+                ? theme.getAccentHex()
+                : ThemeColors.accentHex(true, ThemeColors.ACCENT_MIDNIGHT);
+    }
+
+    private String accentInkHex() {
+        return theme != null
+                ? theme.getAccentInkHex()
+                : ThemeColors.accentInkHex(true, ThemeColors.ACCENT_MIDNIGHT);
     }
 }

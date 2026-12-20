@@ -153,7 +153,7 @@ public class MainActivity extends Activity
         webViewHost.setListener(this);
 
         rootLayout = new FrameLayout(this);
-        rootLayout.setBackgroundColor(themeManager.getBackgroundColor());
+        rootLayout.setBackgroundColor(themeManager.getSplashBackgroundColor());
         setContentView(rootLayout);
 
         rootLayout.addView(webViewHost.getWebView(), ViewParams.full());

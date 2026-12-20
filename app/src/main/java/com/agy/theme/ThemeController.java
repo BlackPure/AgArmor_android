@@ -155,6 +155,26 @@ public final class ThemeController {
         return isDark() ? ThemeColors.FG_DARK_HEX : ThemeColors.FG_LIGHT_HEX;
     }
 
+    public String getAccentHex() {
+        return ThemeColors.accentHex(isDark(), this.accent);
+    }
+
+    public String[] getAccentPaletteHex() {
+        return ThemeColors.accentPaletteHex(isDark(), this.accent);
+    }
+
+    public String getAccentInkHex() {
+        return ThemeColors.accentInkHex(isDark(), this.accent);
+    }
+
+    public int getSplashBackgroundColor() {
+        return ThemeColors.splashBackgroundColor(isDark(), this.accent);
+    }
+
+    public String getSplashBackgroundHex() {
+        return ThemeColors.splashBackgroundHex(isDark(), this.accent);
+    }
+
     public boolean isLauncherDark() {
         return isDark();
     }

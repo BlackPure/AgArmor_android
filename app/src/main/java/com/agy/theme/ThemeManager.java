@@ -69,6 +69,26 @@ public final class ThemeManager {
         return controller.getForegroundHex();
     }
 
+    public String getAccentHex() {
+        return controller.getAccentHex();
+    }
+
+    public String[] getAccentPaletteHex() {
+        return controller.getAccentPaletteHex();
+    }
+
+    public String getAccentInkHex() {
+        return controller.getAccentInkHex();
+    }
+
+    public int getSplashBackgroundColor() {
+        return controller.getSplashBackgroundColor();
+    }
+
+    public String getSplashBackgroundHex() {
+        return controller.getSplashBackgroundHex();
+    }
+
     public void applyLauncherIcon() {
         controller.applyLauncherIcon();
     }
