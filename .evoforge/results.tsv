@@ -25,3 +25,4 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 24	UX-24	KEEP	100.0	Final Micro-Polish & Consolidated Release Summary
 25	UX-25	KEEP	100.0	Unified Aero Feature-Flag Toggles inside Control Sheet
 26	UX-26	KEEP	100.0	Native Splash Screen Accent Harmonization
+27	UX-27	KEEP	100.0	Recent Conversations Quick-Switch Strip in Aero Control Sheet (quick_switch.js)

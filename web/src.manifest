@@ -119,3 +119,6 @@ src/patches/export_chat.js
 
 bundle iife patches/feature_flags.js
 src/patches/feature_flags.js
+
+bundle iife patches/quick_switch.js
+src/patches/quick_switch.js

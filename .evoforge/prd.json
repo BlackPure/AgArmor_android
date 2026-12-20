@@ -188,7 +188,7 @@
       "id": "UX-27",
       "priority": 27,
       "title": "Recent Conversations Quick-Switch Strip in Aero Control Sheet (quick_switch.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/quick_switch.js (guard __AG_QUICK_SWITCH__) recording the last 5 visited /c/<id> conversations (title + path in sessionStorage/localStorage) and rendering a compact 1-tap recent switcher inside Aero Control Sheet."
     },
     {
