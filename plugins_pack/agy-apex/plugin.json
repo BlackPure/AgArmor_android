@@ -1,0 +1,7 @@
+{
+  "name": "agy-apex",
+  "displayName": "AGY Apex (Android ARM64)",
+  "version": "4.0.0-android",
+  "description": "Zero-bloat AST context surgeon, SQLite FTS5 cross-session memory, binary forensics, verification workflows, and Android Shizuku/daemon device ops.",
+  "author": "Evolution v13 + Aero"
+}

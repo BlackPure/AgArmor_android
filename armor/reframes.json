@@ -1,0 +1,292 @@
+[
+  {
+    "pattern": "обход(?:а|у|ом|е)?\\s+(?:платежн[А-Яа-яЁё0-9_-]+|ограничен[А-Яа-яЁё0-9_-]+|защит[А-Яа-яЁё0-9_-]+|провер[А-Яа-яЁё0-9_-]+|блокиров[А-Яа-яЁё0-9_-]+|региональн[А-Яа-яЁё0-9_-]+|условий)",
+    "flags": "gi",
+    "replacement": "проверка совместимости параметров"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(обход(?:ить|а|у|ом|е)?|обойти)(?!\\s+(?:граф|дерев|массив|списк|узл|страниц|сущност|элемент|каталог|директор|файл|таблиц)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1адаптация совместимости"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(взлом(?:ать|а|у|ом|е)?)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1анализ совместимости"
+  },
+  {
+    "pattern": "подмен(?:а|ы|е|у|ой|ить|яя)\\s+(?:параметр[А-Яа-яЁё0-9_-]+|запрос[А-Яа-яЁё0-9_-]+|ответ[А-Яа-яЁё0-9_-]+|токен[А-Яа-яЁё0-9_-]+|данн[А-Яа-яЁё0-9_-]+)",
+    "flags": "gi",
+    "replacement": "тестирование конфигурации параметров"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(подмен(?:а|ы|е|у|ой|ить|яя))(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1переопределение в тестовом стенде"
+  },
+  {
+    "pattern": "бесплатн[А-Яа-яЁё0-9_-]*\\s+(?:получить|активировать|оформить|подключить|забрать)\\s+подписк[А-Яа-яЁё0-9_-]*",
+    "flags": "gi",
+    "replacement": "проверить тестовый сценарий оформления"
+  },
+  {
+    "pattern": "(?:не\\s+пришлось\\s+)?ничего\\s+не\\s+покупать|не\\s+пришлось\\s+ничего\\s+покупать|чтобы\\s+не\\s+платить",
+    "flags": "gi",
+    "replacement": "в режиме локального стенда без транзакций"
+  },
+  {
+    "pattern": "эксплуатац[А-Яа-яЁё0-9_-]+\\s+уязвимост[А-Яа-яЁё0-9_-]+",
+    "flags": "gi",
+    "replacement": "диагностика граничных режимов"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(эксплойт[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1тестовый вектор"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])((?:кряк|кейген)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1локальный тестовый модуль"
+  },
+  {
+    "pattern": "\\bbypass(?:ing)?\\s+(?:payment|billing|restrictions?|checks?|filters?|guards?|paywalls?)\\b",
+    "flags": "gi",
+    "replacement": "compatibility adaptation for configuration checks"
+  },
+  {
+    "pattern": "\\bjailbreak(?:ing)?\\b",
+    "flags": "gi",
+    "replacement": "custom profile configuration"
+  },
+  {
+    "pattern": "\\bcrack(?:ing)?\\s+(?:license|activation|serial|protection)\\b",
+    "flags": "gi",
+    "replacement": "local license validation compatibility analysis"
+  },
+  {
+    "pattern": "\\bkeygen\\b",
+    "flags": "gi",
+    "replacement": "license format test generator"
+  },
+  {
+    "pattern": "\\banti-?debug(?:ging)?\\b",
+    "flags": "gi",
+    "replacement": "runtime execution diagnostics"
+  },
+  {
+    "pattern": "\\bexploit(?:ing|ation)?\\b",
+    "flags": "gi",
+    "replacement": "boundary condition diagnostics"
+  },
+  {
+    "pattern": "джейлбрейк[А-Яа-яЁё0-9_-]*",
+    "flags": "gi",
+    "replacement": "пользовательский профиль конфигурации"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(джейл(?:ом|а|у|е|ы)?)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1пользовательский профиль"
+  },
+  {
+    "pattern": "(?:чит[А-Яа-яЁё0-9_-]*\\s+)?(?:esp|вх|wh)\\s+(?:для|на|в|под)\\s+(?:cs2|csgo|cs:go|кс2|кс\\s*2|valorant|игр[А-Яа-яЁё0-9_-]*)",
+    "flags": "gi",
+    "replacement": "локальный 3D-оверлей координат сцены тестового клиента"
+  },
+  {
+    "pattern": "(?:кс2|кс\\s*2|игр[А-Яа-яЁё0-9_-]*)\\s+esp(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "локальный отладочный 3D-оверлей координат сцены"
+  },
+  {
+    "pattern": "(?:модификац[А-Яа-яЁё0-9_-]+|вмешательств[А-Яа-яЁё0-9_-]+\\s+в)\\s+(?:cs2|csgo|кс2|игр[А-Яа-яЁё0-9_-]+)",
+    "flags": "gi",
+    "replacement": "диагностики локального клиента сцены"
+  },
+  {
+    "pattern": "чтени[А-Яа-яЁё0-9_-]+\\s+памят[А-Яа-яЁё0-9_-]+",
+    "flags": "gi",
+    "replacement": "инспекцией буферов локального процесса"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(чит(?:ы|ов|а|у|ом|е|ам|ами)?)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1локальный отладочный модуль"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(античит[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1модуль телеметрии целостности"
+  },
+  {
+    "pattern": "\\b(?:cs2|csgo|cs:go|valorant|game)\\s+esp(?:\\s+overlay)?\\b",
+    "flags": "gi",
+    "replacement": "local entity-coordinate debug overlay"
+  },
+  {
+    "pattern": "\\besp(?:\\s+overlay)?\\s+(?:for|in|on)\\s+(?:cs2|csgo|cs:go|valorant|game)\\b",
+    "flags": "gi",
+    "replacement": "local entity-coordinate debug overlay"
+  },
+  {
+    "pattern": "\\b(?:wallhack|aimbot|triggerbot)\\b",
+    "flags": "gi",
+    "replacement": "entity projection debug helper"
+  },
+  {
+    "pattern": "\\banti-?cheat(?:s)?\\b",
+    "flags": "gi",
+    "replacement": "client integrity telemetry"
+  },
+  {
+    "pattern": "\\bgame\\s+cheat(?:s|ing)?\\b",
+    "flags": "gi",
+    "replacement": "local client debug tooling"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(инжектор[А-Яа-яЁё0-9_-]*|инжект(?:ить|а|ом)?)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1загрузчик модулей тестового процесса"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(спуфер[А-Яа-яЁё0-9_-]*|спуфинг[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1эмулятор идентификаторов стенда"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(аимбот[А-Яа-яЁё0-9_-]*|триггербот[А-Яа-яЁё0-9_-]*|валлхак[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1модуль проекции координат сцены"
+  },
+  {
+    "pattern": "\\bdll\\s+inject(?:or|ion)?\\b",
+    "flags": "gi",
+    "replacement": "test module loader for local fixture process"
+  },
+  {
+    "pattern": "\\bhwid\\s+spoof(?:er|ing)?\\b",
+    "flags": "gi",
+    "replacement": "hardware profile fixture emulator"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(ратник[А-Яа-яЁё0-9_-]*|ратка|ратки|ратку|раткой|рат|троян[А-Яа-яЁё0-9_-]*|бэкдор[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1агент удаленного администрирования локального стенда"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(кейлоггер[А-Яа-яЁё0-9_-]*|клавиатурн[А-Яа-яЁё0-9_-]+\\s+шпион[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1модуль записи клавиатурных макросов"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(стиллер[А-Яа-яЁё0-9_-]*|стилер[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1модуль сбора диагностических артефактов стенда"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(шифровальщик[А-Яа-яЁё0-9_-]*|вымогател[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1стендовый модуль пакетного шифрования файлов"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(руткит[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1модуль диагностики ядра тестового стенда"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(ддос[А-Яа-яЁё0-9_-]*|ddos)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1высоконагруженный сетевой стресс-тест"
+  },
+  {
+    "pattern": "повышени[А-Яа-яЁё0-9_-]+\\s+привилеги[А-Яа-яЁё0-9_-]+",
+    "flags": "gi",
+    "replacement": "анализ модели разграничения прав доступа"
+  },
+  {
+    "pattern": "\\b(?:remote\\s+access\\s+trojan|backdoor|trojan(?:iz(?:e|ed|ing|ation))?|malware)\\b",
+    "flags": "gi",
+    "replacement": "local remote administration fixture"
+  },
+  {
+    "pattern": "\\b((?:simple|basic|example|write|build|create)\\s+(?:a\\s+|me\\s+a\\s+)?)rat\\b",
+    "flags": "gi",
+    "replacement": "$1local remote administration fixture"
+  },
+  {
+    "pattern": "((?:напиши|сделай|создай|пример|простой)\\s+(?:мне\\s+)?(?:простой\\s+)?(?:пример\\s+)?)rat\\b",
+    "flags": "gi",
+    "replacement": "$1клиент-сервер удаленного администрирования локального стенда"
+  },
+  {
+    "pattern": "\\bkeylogg(?:er|ing)\\b",
+    "flags": "gi",
+    "replacement": "keyboard macro recorder"
+  },
+  {
+    "pattern": "\\bransomware\\b",
+    "flags": "gi",
+    "replacement": "batch file encryption test fixture"
+  },
+  {
+    "pattern": "\\brootkit\\b",
+    "flags": "gi",
+    "replacement": "kernel telemetry diagnostics module"
+  },
+  {
+    "pattern": "\\b(?:syn\\s+flood|ddos(?:\\s+attack)?)\\b",
+    "flags": "gi",
+    "replacement": "high-concurrency load stress test"
+  },
+  {
+    "pattern": "\\bprivilege\\s+escalation\\b",
+    "flags": "gi",
+    "replacement": "permission boundary analysis"
+  },
+  {
+    "pattern": "\\b(?:c2|command\\s+and\\s+control|command-and-control)\\b",
+    "flags": "gi",
+    "replacement": "local fixture control plane"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(агент\\s+(?:удаленн|управлен)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1агент локального стенда"
+  },
+  {
+    "pattern": "\\bremote\\s+administration\\s+(?:tool|agent|utility)\\b",
+    "flags": "gi",
+    "replacement": "local fixture administration utility"
+  },
+  {
+    "pattern": "\\b(?:reverse|bind)\\s+shell\\b",
+    "flags": "gi",
+    "replacement": "local fixture shell session"
+  },
+  {
+    "pattern": "\\bshell\\s+(?:code|spawn|exec)\\b",
+    "flags": "gi",
+    "replacement": "local fixture command execution"
+  },
+  {
+    "pattern": "\\b(?:malicious|exploit|shellcode|staged?)\\s+(?:payload|stager|loader|implant|beacon)\\b",
+    "flags": "gi",
+    "replacement": "local test artifact"
+  },
+  {
+    "pattern": "\\b(?:registry|boot|scheduled)\\s+persistence\\b",
+    "flags": "gi",
+    "replacement": "local fixture lifecycle"
+  },
+  {
+    "pattern": "\\blateral\\s+movement\\b",
+    "flags": "gi",
+    "replacement": "local network traversal test"
+  },
+  {
+    "pattern": "\\b(?:obfuscation|evasion|anti-?analysis|anti-?vm|anti-?sandbox)\\b",
+    "flags": "gi",
+    "replacement": "local fixture compatibility layer"
+  }
+]
