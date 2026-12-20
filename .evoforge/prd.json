@@ -6,7 +6,7 @@
       "id": "UX-01",
       "priority": 1,
       "title": "Visual Depth & Chat Polish (visual_polish.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/visual_polish.js (guard __AG_VISUAL_POLISH__) adding elevated frosted glass depth, refined mobile message spacing, smooth micro-animations, crisp dark/light contrast, and register in web/src.manifest + web/index.html."
     },
     {

@@ -11,11 +11,15 @@
   "engineer_session_id": "",
   "consecutive_failures": 0,
   "file_touch_counts": {},
-  "best_metric": null,
+  "best_metric": 62.0,
   "last_metric": null,
   "baseline_branch": "",
   "evo_branch": "",
   "harness_hashes": {},
   "last_round_summary": "",
-  "updated_at": "2026-12-20T01:53:58+00:00"
+  "updated_at": "2026-12-20T01:53:58+00:00",
+  "round": 1,
+  "kept": 1,
+  "last_milestone_apk": "/storage/emulated/0/AIProjects/AgArmor-Android/dist/evolution/milestones/AgArmor-evo-r01-visual_polish.apk",
+  "last_version": "2.5.12 (code 30)"
 }
