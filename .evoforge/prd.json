@@ -69,7 +69,7 @@
       "id": "UX-10",
       "priority": 10,
       "title": "Density Presets, Font Scale & Full A11y Polish",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Wire aero-density-compact / aero-density-cozy and aero-font-scale CSS custom properties cleanly across chat & sidebar with full aria-label/role attributes and zero lint/warning issues."
     }
   ]
