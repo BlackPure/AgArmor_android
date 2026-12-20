@@ -113,3 +113,6 @@ src/patches/sidebar_polish.js
 
 bundle iife patches/markdown_polish.js
 src/patches/markdown_polish.js
+
+bundle iife patches/export_chat.js
+src/patches/export_chat.js

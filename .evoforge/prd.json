@@ -146,7 +146,7 @@
       "id": "UX-21",
       "priority": 21,
       "title": "One-Tap Export Conversation as Clean Markdown (export_chat.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/export_chat.js (guard __AG_EXPORT_CHAT__) wired into Aero Control Sheet allowing one-tap copy or .md file export of the active conversation transcript with clean role headings and haptic/toast confirmation."
     },
     {

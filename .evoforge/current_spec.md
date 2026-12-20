@@ -1,57 +1,46 @@
-# UX-20 Spec: Markdown Tables, Callouts & Blockquotes Mobile Polish
+# UX-21: One-Tap Export Conversation as Clean Markdown (`export_chat.js`)
 
 ## Goal
-Elevate readability and touch ergonomics of rendered Markdown inside chat messages with responsive horizontally scrollable wide tables and edge-fade cues, frosted blockquotes and semantic GitHub-style callouts, and refined inline code and list rhythm — pure ES5, React/streaming safe, zero bloat.
+Add a zero-bloat, pure-ES5 patch that exports the active conversation transcript as clean Markdown (copy to clipboard or save `.md` to Android `Downloads/`) from a frosted action card mounted inside the Aero Control Sheet.
 
 ## Files to Create / Edit
-- **Create** `web/src/patches/markdown_polish.js` (pure ES5 IIFE, <=320 lines, LF endings + trailing LF).
-- **Edit** `web/src.manifest` (preserve CRLF): register `bundle iife patches/markdown_polish.js` / `src/patches/markdown_polish.js` immediately after `patches/sidebar_polish.js`.
-- **Edit** `web/index.html` (preserve CRLF): add `<script src="./generated/patches/markdown_polish.js"></script>` immediately after `sidebar_polish.js` and strictly before `./generated/bridge.core.js`.
-- **Edit** `web/src/patches/swipe_nav.js`: append `.aero-md-table-wrap` to `BLOCKED_SEL` (no extra lines; keep <=350) so horizontal panning inside wide tables never triggers edge swipe-back.
-- **Rebuild via harness**: `web/generated/patches/markdown_polish.js` and `web/generated/patches/swipe_nav.js`.
-- **Do NOT touch**: `tools/**`, `app/src/main/java/com/agy/oauth/**`, `Core*.java`, `armor/**`, `web/main.js`, `.evoforge/prd.json`, and NEVER run `pm install`.
+- **Create** `web/src/patches/export_chat.js` (<= 330 lines, pure ES5 IIFE, LF with trailing LF).
+- **Edit** `web/src.manifest` (preserve CRLF): register `bundle iife patches/export_chat.js` + `src/patches/export_chat.js` right after `patches/markdown_polish.js`.
+- **Edit** `web/index.html` (preserve CRLF): load `<script src="./generated/patches/export_chat.js"></script>` right after `markdown_polish.js` and strictly before `./generated/bridge.core.js`.
+- **Do NOT touch** `control_sheet.js` (349/350 lines), `AndroidBridge.java`, `FileDownloader.java`, `web/main.js`, or any `do_not_touch` paths. Do NOT run `pm install`.
 
-## Guards, Scope & Public API
-- Idempotency guard: `if (window.__AG_MARKDOWN_POLISH__) return; window.__AG_MARKDOWN_POLISH__ = true;`
-- Singleton style tag: `<style id="aero-markdown-polish-style">`.
-- Data attributes: `data-aero-md-table="1"` (class `.aero-md-table-wrap`), `data-aero-callout="note|tip|important|warning|caution"`, `data-aero-md-list="1"`.
-- Public handle: `window.__agMarkdownPolish = { installed: true, refresh: refresh, getCounts: getCounts }` (`{ tables, callouts }`).
-- Scope root: `:is(.aero-msg-elevated,.message-row,[data-role="assistant"],[data-role="user"],[role="article"],.prose,.markdown-body,main)`.
-- Strict exclusions: `.monaco-editor,.xterm,.cm-editor,[contenteditable="true"],[data-lexical-editor],pre,#aero-sheet-overlay,#aero-steps-card,#aero-toast,#aero-chat-search,#aero-media-lightbox,aside,[data-sidebar],[data-aero-msg-actions],.aero-code-bar,.aero-code-expand`.
+## Guards, Lifecycle & Public API
+- Idempotency guard: `if (window.__AG_EXPORT_CHAT__) return; window.__AG_EXPORT_CHAT__ = true;`
+- Singletons: `<style id="aero-export-chat-style">` and sheet card `[data-aero-export-ui="1"]` inside `#aero-sheet .ag-ctrl-list` (placed after `.ag-accent-ui` when present).
+- Public handle: `window.__agExportChat = { installed: true, buildMarkdown, getMessageCount, copyMarkdown, downloadMarkdown, refreshUi }`.
+- Observer hygiene: mirror `accent_themes.js` — scoped `MutationObserver` on `document.body` (`childList: true` only) to locate `#aero-sheet-overlay`, plus class-attribute observer on the overlay to call `refreshUi()` on `.ag-open`. Disconnect/skip updates when `document.visibilityState === 'hidden'`. Passive listeners only; zero `setInterval`, zero `fetch` overrides, zero `innerHTML`/`outerHTML`, zero React node mutation/reparenting.
 
-## Architecture & Mobile Behavior
-1. **Non-Reparenting Wide Tables (React-Safe)**:
-   - NEVER reparent React-owned `<table>` nodes (avoids streaming/unmount `NotFoundError: removeChild`).
-   - If a table's direct parent is a dedicated single-child scroll container (`overflow-x: auto|scroll` or only child is `table`), tag that parent `.aero-md-table-wrap` + `data-aero-md-table="1"`; otherwise apply `.aero-md-table-wrap` + `data-aero-md-table="1"` directly on `<table>` with `display:block;width:max-content;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border-radius:12px;`.
-   - Use CSS `background-attachment:local,local,scroll,scroll` dual-edge fade gradients so left/right scroll hints work with zero scroll listeners and zero layout thrash.
-   - Style `thead th` (semi-bold, subtle header tint, `white-space:nowrap`), `td` (`font-variant-numeric:tabular-nums`, comfortable mobile padding scaling with `aero-density-compact`/`cozy`), hairline row dividers, and subtle zebra striping.
-2. **Frosted Blockquotes & Callouts**:
-   - Preserve `border-left-color: var(--aero-accent)` on plain `blockquote` (compatibility with `visual_polish.js` and `accent_themes.js`).
-   - Refine blockquote padding, inner margin, rounded right corners (`0 12px 12px 0`), and nested blockquote indentation.
-   - Detect leading alert tags (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) via `textContent` prefix match (no `innerHTML`) and set `data-aero-callout` on the `blockquote` for distinct left-rail accent, soft tinted fill, and subtle border.
-3. **Inline Code & List Rhythm**:
-   - Style inline `:not(pre) > code` with `var(--font-mono,'JetBrains Mono',ui-monospace,monospace)`, `font-size:0.9em`, compact padding (`1px 5px`), `border-radius:6px`, and `overflow-wrap:break-word` (never touch `pre code`).
-   - Refine `ul`/`ol` vertical spacing (`0.45em`), nested list margin, `li` line-height (`1.54`), and marker tint using `var(--aero-accent)` / theme-safe contrast; align `li > input[type="checkbox"]` cleanly with `vertical-align:middle`.
-4. **Performance & Frame-Budget Hygiene**:
-   - Single rAF-batched `MutationObserver` (`childList:true,subtree:true`, ignoring self-attribute churn) scoped to `main` or `#root` fallback, paused cleanly on `document.visibilityState === 'hidden'` and resumed + refreshed on `'visible'`.
-   - Passive `{ passive: true }` listeners (`visibilitychange`, `popstate`, `{ once: true, passive: true }` `DOMContentLoaded`).
-   - Zero `setInterval`, `innerHTML`/`outerHTML`, `fetch` overrides, `preventDefault`, `backdrop-filter`, `translateZ`, or `will-change` (Mali GPU safe).
+## Transcript Extraction & Markdown Serializer
+- Select messages matching `msg_actions.js` conventions (`[data-role="user"]`, `[data-message-author="user"]`, `[data-author="user"]`, `.user-message`; assistant equivalents; fallback `.message-row,[data-message-id],[data-testid="message-row"],[data-testid*="chat-message"],[role="article"]`), excluding `#aero-sheet-overlay,#aero-steps-card,#aero-chat-search,#aero-toast,#aero-media-lightbox,[role="dialog"],aside,[data-sidebar]`. Deduplicate nested ancestors so only innermost message nodes are serialized.
+- Strip UI noise on cloned/walked nodes: `.aero-code-bar,.aero-code-expand,[data-aero-msg-actions],button,[role="toolbar"],svg,#aero-quick-chips,#aero-composer-meta`.
+- Walk DOM nodes safely into clean Markdown:
+  - Header: `# <title>` (from `window.__agSwipeNav.getLastTitle()` fallback `document.title` sanitized, default `Conversation`) + `_Exported: <ISO-UTC>_` + `---`.
+  - Role headings: `## User`, `## Assistant` (or `## Message N` if unknown).
+  - Preserve `h1`-`h6`, fenced `pre > code` (with detected `language-*` / `data-lang` tag and dynamic backtick fence length), inline `code`, `strong`/`b`, `em`/`i`, `blockquote` (preserving `[data-aero-callout]` as `> [!TYPE]`), `ul`/`ol`/`li` (checkboxes `- [x]`/`- [ ]`), GFM `table` (`| col |`), `hr`, `br`, and safe `a[href]` (reject `javascript:` URLs).
+  - Normalize line endings to `\n`, collapse 3+ blank lines to 2, trim edges.
 
-## Dark + Light Mode Styling
-- **Dark (`html:not(.light)`, `html.dark`)**:
-  - Table container: `background:rgba(15,23,44,0.72)`, `border:1px solid rgba(147,183,255,0.20)`, header `rgba(147,183,255,0.10)`, row hairline `rgba(147,183,255,0.12)`, zebra `rgba(147,183,255,0.04)`, edge fade `rgba(11,16,32,0.88) -> transparent`, text `#edf3ff`.
-  - Inline code: `background:rgba(147,183,255,0.12)`, `border:1px solid rgba(147,183,255,0.18)`, color `#dbeafe`.
-  - Callout accents (left-rail / soft tint): note `#7da6ff`, tip `#34d399`, important `#ae9aff`, warning `#fbbf24`, caution `#f2a6c8` (all low-alpha fills `0.09-0.11`, crisp `#edf3ff` body contrast).
-- **Light (`html.light`)**:
-  - Table container: `background:rgba(255,255,255,0.92)`, `border:1px solid rgba(15,23,42,0.12)`, header `rgba(15,23,42,0.05)`, row hairline `rgba(15,23,42,0.09)`, zebra `rgba(15,23,42,0.025)`, edge fade `rgba(241,245,249,0.92) -> transparent`, text `#0f172a`.
-  - Inline code: `background:rgba(15,23,42,0.06)`, `border:1px solid rgba(15,23,42,0.11)`, color `#0f172a`.
-  - Callout accents: note `#0284c7`, tip `#059669`, important `#6366f1`, warning `#d97706`, caution `#be123c` (soft `0.06-0.08` fills, `#1e293b` body text >=4.5:1 contrast).
-- **Motion & A11y**: `prefers-reduced-motion:reduce` disables transitions; `prefers-reduced-motion:no-preference` uses `<=140ms` color/border transitions; `:focus-visible` ring on scrollable table containers (`outline:2px solid var(--aero-accent)`).
+## Copy, Native `.md` Save & Feedback
+- `copyMarkdown()`: `navigator.clipboard.writeText(md)` with offscreen `<textarea>` + `execCommand('copy')` fallback.
+- `downloadMarkdown()`: sanitize title to `[a-z0-9_-]` (<=48 chars) + `-YYYY-MM-DD.md`. Primary path uses existing `window.Android.saveBlob(window.__AG_NATIVE_BRIDGE_TOKEN__, 'data:text/markdown;charset=utf-8;base64,' + utf8ToBase64(md), filename, 'text/markdown')` (handled by `FileDownloader.saveBase64ToDownloads`). Fallback uses `Blob` + temporary `<a download>` + `setTimeout(revokeObjectURL, 2000)`.
+- Empty chat (0 messages): disable Copy/Save buttons or return `false`, fire `error` haptic, show `#aero-toast` `"No messages to export"`.
+- Feedback: `window.__agHaptics.trigger('success'|'error'|'tick')`, button text reset after `1500ms` (`Copied`/`Saved`/`Failed`), `#aero-toast` via `textContent` (`1800ms` resettable timer).
+
+## Dark + Light Mode Styling & A11y
+- Reuse `.ag-ctrl-card`, `.ag-ctrl-col`, `.ag-row-lbl`, `.ag-row-sub` from `control_sheet.js`; add compact `.ag-export-grid` (2-column flex/grid, `gap: 8px`, `min-height: 40px`, `touch-action: manipulation`).
+- Dark (`html:not(.light)`, `html.dark`): `background: rgba(15,23,44,0.84)`, `border: 1px solid rgba(147,183,255,0.22)`, `color: #edf3ff`; active/primary `.ag-export-save` uses `var(--aero-accent-soft,#7da6ff33)` + `var(--aero-accent-border,#7da6ff)`; done state `#7ee0b8`, error `#f2a6c8`.
+- Light (`html.light`): `background: rgba(255,255,255,0.92)`, `border: 1px solid rgba(15,23,42,0.12)`, `color: #0f172a`; primary accent tint via `var(--aero-accent-soft)` + `var(--aero-accent-ink,var(--aero-accent,#0284c7))`; done `#047857`, error `#be123c`.
+- `:focus-visible` uses `outline: 2px solid var(--aero-accent); outline-offset: 2px;`. Wrap transitions in `@media (prefers-reduced-motion:no-preference)` and disable under `reduce`. Zero `backdrop-filter`, `translateZ`, or `will-change`.
+- Accessibility: `role="group"`, `aria-label` on buttons and container, `aria-disabled` when empty, live message count subtitle (`e.g. "12 messages · Markdown"`).
 
 ## Acceptance Checks
-1. `web/src/patches/markdown_polish.js` exists, is pure ES5 (zero `const`/`let`/arrow/`class`/template/`async`/`for-of`/`?.`/`??`), <=320 lines, balanced delimiters, trailing LF, guarded by `window.__AG_MARKDOWN_POLISH__`, exposes `window.__agMarkdownPolish`.
-2. Registered in `web/src.manifest` and `web/index.html` immediately after `sidebar_polish.js` and strictly before `bridge.core.js`; CRLF preserved; generated bundle matches source.
-3. Zero React-node reparenting; zero banned APIs (`setInterval`, `innerHTML`, `fetch`, `backdrop-filter`, `translateZ`, `will-change`); `visibilitychange` pauses/resumes observer cleanly.
-4. `swipe_nav.js` `BLOCKED_SEL` contains `.aero-md-table-wrap` and file stays <=350 lines.
-5. Both dark (`html:not(.light)` / `html.dark`) and light (`html.light`) palettes, all 5 callout types, plain blockquote `--aero-accent` compatibility, inline code exclusions (`:not(pre) > code`), and `prefers-reduced-motion` rules are verified present.
-6. Zero `do_not_touch` edits, zero `pm install` calls, and `python3 tools/agarmor_harness.py check` exits `0` with all web bundles and signed APK verified.
+1. `web/src/patches/export_chat.js` is pure ES5 (no `const`/`let`/arrows/`class`/template literals/`async`/`for-of`), <= 330 lines, balanced delimiters, trailing LF.
+2. Registered in `web/src.manifest` and `web/index.html` right after `markdown_polish.js` and before `bridge.core.js`; CRLF preserved; generated bundle matches source.
+3. No `innerHTML`/`outerHTML`/`setInterval`/`fetch` override/`backdrop-filter`/`translateZ`/`will-change`, zero `do_not_touch` edits, zero `pm install`.
+4. Sheet card renders cleanly in dark, light, and all 4 Aero accent presets with 40px+ touch targets and updates count on sheet open.
+5. `copyMarkdown()` and `downloadMarkdown()` handle non-empty, empty, UTF-8/emoji, code-fenced, table, and callout content cleanly without console errors.
+6. `python3 tools/agarmor_harness.py check` exits `0` (all web bundles valid, APK verified on disk, `METRIC=100.0`).

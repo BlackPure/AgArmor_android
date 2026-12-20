@@ -19,3 +19,4 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 18	UX-18	KEEP	100.0	Mobile Frame-Budget, Idle Throttling & Memory Hygiene Audit
 19	UX-19	KEEP	100.0	Sidebar Conversation List Visual Polish (sidebar_polish.js)
 20	UX-20	KEEP	100.0	Markdown Tables, Callouts & Blockquotes Mobile Polish (markdown_polish.js)
+21	UX-21	KEEP	100.0	One-Tap Export Conversation as Clean Markdown (export_chat.js)
