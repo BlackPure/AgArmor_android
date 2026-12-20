@@ -83,3 +83,6 @@ src/patches/composer_polish.js
 
 bundle iife patches/quick_chips.js
 src/patches/quick_chips.js
+
+bundle iife patches/conn_hud.js
+src/patches/conn_hud.js

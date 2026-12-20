@@ -62,7 +62,7 @@
       "id": "UX-09",
       "priority": 9,
       "title": "Live Core & Network Connection HUD (conn_hud.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/conn_hud.js (guard __AG_CONN_HUD__, id aero-conn-pill) monitoring /__agarmor_alive cleanly when visible and surfacing a sleek non-intrusive reconnect indicator only when degraded or recovering."
     },
     {

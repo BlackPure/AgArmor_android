@@ -7,3 +7,4 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 6	UX-06	KEEP	88.0	Mobile Composer Ergonomics (composer_polish.js)
 7	UX-07	KEEP	92.0	Quick Starter Prompt Chips (quick_chips.js)
 8	UX-08	KEEP	96.0	Swipe Gesture Physics, Title Hint & Haptics
+9	UX-09	KEEP	100.0	Live Core & Network Connection HUD (conn_hud.js)
