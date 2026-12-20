@@ -1,0 +1,79 @@
+{
+  "project_name": "AgArmor-Android",
+  "preset": "web",
+  "workspace": "/storage/emulated/0/AIProjects/AgArmor-Android",
+  "scout": {
+    "backend": "agy",
+    "model": "flash",
+    "effort": "medium",
+    "mode": "plan",
+    "cli_template": "",
+    "api_base": "",
+    "api_key_env": "",
+    "timeout_sec": 300,
+    "extra_args": []
+  },
+  "engineer": {
+    "backend": "agy",
+    "model": "inherit",
+    "effort": "high",
+    "mode": "accept-edits",
+    "cli_template": "",
+    "api_base": "",
+    "api_key_env": "",
+    "timeout_sec": 360,
+    "extra_args": []
+  },
+  "evaluator": {
+    "backend": "agy",
+    "model": "inherit",
+    "effort": "high",
+    "mode": "plan",
+    "cli_template": "",
+    "api_base": "",
+    "api_key_env": "",
+    "timeout_sec": 300,
+    "extra_args": []
+  },
+  "gates": {
+    "syntax_check": true,
+    "max_file_lines": 1200,
+    "test_cmds": [
+      "python3 /storage/emulated/0/AIProjects/AgArmor-Android/tools/agarmor_harness.py check"
+    ],
+    "lint_cmds": [],
+    "metric_cmd": "python3 /storage/emulated/0/AIProjects/AgArmor-Android/tools/agarmor_harness.py metric",
+    "metric_regex": "METRIC=([-+]?\\d+(?:\\.\\d+)?)",
+    "metric_direction": "max",
+    "metric_strict": false,
+    "immutable_harness_files": [
+      "tools/agarmor_harness.py"
+    ],
+    "timeout_sec": 180
+  },
+  "loop": {
+    "target_rounds": 999,
+    "shift_rounds": 5,
+    "max_revisions_per_round": 1,
+    "circuit_breaker_threshold": 3,
+    "isolate_branch": false,
+    "auto_commit_keep": true,
+    "auto_reset_discard": true,
+    "auto_index": true,
+    "do_not_touch": [
+      ".evoforge/**",
+      ".git/**",
+      "tools/agarmor_harness.py",
+      "tools/debug.keystore",
+      "tools/android.jar",
+      "tools/r8.jar",
+      "app/src/main/java/com/agy/oauth/**",
+      "app/src/main/java/com/agy/core/CoreLauncher.java",
+      "app/src/main/java/com/agy/core/CoreProcessSupervisor.java",
+      "app/src/main/java/com/agy/core/CoreServerService.java",
+      "armor/**",
+      "web/main.js"
+    ],
+    "allowed_paths": []
+  }
+}

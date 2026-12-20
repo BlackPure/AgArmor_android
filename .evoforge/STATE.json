@@ -1,0 +1,21 @@
+{
+  "project_name": "AgArmor-Android",
+  "preset": "web",
+  "status": "idle",
+  "current_round": 0,
+  "completed_rounds": 0,
+  "kept_rounds": 0,
+  "discarded_rounds": 0,
+  "crashed_rounds": 0,
+  "stint_rounds": 0,
+  "engineer_session_id": "",
+  "consecutive_failures": 0,
+  "file_touch_counts": {},
+  "best_metric": null,
+  "last_metric": null,
+  "baseline_branch": "",
+  "evo_branch": "",
+  "harness_hashes": {},
+  "last_round_summary": "",
+  "updated_at": "2026-12-20T01:53:58+00:00"
+}

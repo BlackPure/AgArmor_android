@@ -1,0 +1,76 @@
+{
+  "project": "AgArmor-Android",
+  "version": 1,
+  "items": [
+    {
+      "id": "UX-01",
+      "priority": 1,
+      "title": "Visual Depth & Chat Polish (visual_polish.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/visual_polish.js (guard __AG_VISUAL_POLISH__) adding elevated frosted glass depth, refined mobile message spacing, smooth micro-animations, crisp dark/light contrast, and register in web/src.manifest + web/index.html."
+    },
+    {
+      "id": "UX-02",
+      "priority": 2,
+      "title": "Smart Code Block Toolbar (code_ux.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/code_ux.js (guard __AG_CODE_UX__) enhancing <pre> code blocks via MutationObserver with language pill, one-tap Copy button with visual feedback, word-wrap toggle, and collapsible toggle for blocks >24 lines."
+    },
+    {
+      "id": "UX-03",
+      "priority": 3,
+      "title": "Floating Scroll-to-Bottom FAB (scroll_fab.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/scroll_fab.js (guard __AG_SCROLL_FAB__, id aero-scroll-fab) that detects scroll container offset, smoothly reveals a frosted FAB when scrolled up >280px, and scrolls smoothly to bottom on tap."
+    },
+    {
+      "id": "UX-04",
+      "priority": 4,
+      "title": "Native Android Haptic Bridge + Web Haptics (haptics.js)",
+      "status": "pending",
+      "acceptance": "Add safe @JavascriptInterface haptic(String style) to AndroidBridge.java (light/medium/success/tick using VibrationEffect/HapticFeedback) and web/src/patches/haptics.js (guard __AG_HAPTICS__) wiring tactile feedback into swipe threshold, copy, and key taps."
+    },
+    {
+      "id": "UX-05",
+      "priority": 5,
+      "title": "Frosted Aero Control Sheet (control_sheet.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/control_sheet.js (guard __AG_CONTROL_SHEET__, id aero-sheet-overlay) upgrading the Aero pill tap into an interactive bottom-sheet with live /__agarmor_status stats, theme/density/font-scale/desktop-mode/swipe toggles persisted in localStorage."
+    },
+    {
+      "id": "UX-06",
+      "priority": 6,
+      "title": "Mobile Composer Ergonomics (composer_polish.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/composer_polish.js (guard __AG_COMPOSER_POLISH__) adding safe-area-aware composer elevation, subtle focus aura, and smart long-prompt helper polish without blocking Lexical/textarea input."
+    },
+    {
+      "id": "UX-07",
+      "priority": 7,
+      "title": "Quick Starter Prompt Chips (quick_chips.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/quick_chips.js (guard __AG_QUICK_CHIPS__, id aero-quick-chips) rendering collapsible horizontal frosted action chips on empty/home views for one-tap prompt insertion."
+    },
+    {
+      "id": "UX-08",
+      "priority": 8,
+      "title": "Swipe Gesture Physics, Title Hint & Haptics",
+      "status": "pending",
+      "acceptance": "Upgrade web/src/patches/swipe_nav.js with aero-swipe-trail visual curve, aero-swipe-haptic trigger on threshold cross, and remembered conversation label hint on right->left swipe back."
+    },
+    {
+      "id": "UX-09",
+      "priority": 9,
+      "title": "Live Core & Network Connection HUD (conn_hud.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/conn_hud.js (guard __AG_CONN_HUD__, id aero-conn-pill) monitoring /__agarmor_alive cleanly when visible and surfacing a sleek non-intrusive reconnect indicator only when degraded or recovering."
+    },
+    {
+      "id": "UX-10",
+      "priority": 10,
+      "title": "Density Presets, Font Scale & Full A11y Polish",
+      "status": "pending",
+      "acceptance": "Wire aero-density-compact / aero-density-cozy and aero-font-scale CSS custom properties cleanly across chat & sidebar with full aria-label/role attributes and zero lint/warning issues."
+    }
+  ]
+}
