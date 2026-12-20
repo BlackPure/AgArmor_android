@@ -76,7 +76,7 @@
       "id": "UX-11",
       "priority": 11,
       "title": "Cross-Patch Mobile Layout Harmony & Z-Index Audit",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Audit all patches in web/src/patches/ (aero_ui, visual_polish, code_ux, scroll_fab, control_sheet, composer_polish, quick_chips, swipe_nav, conn_hud, density_a11y) to guarantee zero viewport overlap on 360px-430px phone screens, unified z-index scale, coordinated safe-area offsets, and zero redundant MutationObservers."
     },
     {

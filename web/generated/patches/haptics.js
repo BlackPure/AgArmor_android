@@ -2,7 +2,7 @@
  * patches/haptics.js - UX-04 Native Haptic Bridge & Web Tactile Feedback:
  *   - Exposes window.__agHaptics with 45ms throttle, style allow-list, and localStorage toggle
  *   - Dispatches via window.Android.haptic -> window.AndroidBridge.haptic -> navigator.vibrate
- *   - Wires swipe-threshold edge tick (#aero-swipe-pill .ag-ready) and key UI/Aero taps
+ *   - Swipe-threshold edge ticks triggered directly by swipe_nav.js; wires key UI/Aero taps
  *   - Adds brief dark/light tactile acknowledgement pulse (.aero-haptic-ack) with reduced-motion guard
  */
 (function () {
@@ -31,9 +31,6 @@
   var enabled = readStoredEnabled();
   var lastTriggerMs = 0;
   var lastStyle = '';
-  var swipeObserver = null;
-  var bodyObserver = null;
-  var pillWasReady = false;
 
   function readStoredEnabled() {
     try {
@@ -61,8 +58,8 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent = [
-      'html:not(.light) .' + ACK_CLASS + ',html.dark .' + ACK_CLASS + '{box-shadow:0 0 0 2px rgba(125,166,255,0.42),0 0 12px rgba(174,154,255,0.22);transition:box-shadow 140ms ease-out;}',
-      'html.light .' + ACK_CLASS + '{box-shadow:0 0 0 2px rgba(2,132,199,0.34),0 0 10px rgba(2,132,199,0.16);transition:box-shadow 140ms ease-out;}',
+      'html:not(.light) .' + ACK_CLASS + ',html.dark .' + ACK_CLASS + ',html:not(.light) #aero-pill.' + ACK_CLASS + ',html.dark #aero-pill.' + ACK_CLASS + ',html:not(.light) #aero-scroll-fab.' + ACK_CLASS + ',html.dark #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px rgba(125,166,255,0.48),0 0 12px rgba(174,154,255,0.24);transition:box-shadow 140ms ease-out;}',
+      'html.light .' + ACK_CLASS + ',html.light #aero-pill.' + ACK_CLASS + ',html.light #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px rgba(2,132,199,0.40),0 0 10px rgba(2,132,199,0.18);transition:box-shadow 140ms ease-out;}',
       '@media (prefers-reduced-motion:reduce){.' + ACK_CLASS + '{transition:none!important;}}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
@@ -151,55 +148,9 @@
     } catch (_) {}
   }
 
-  function attachSwipePillObserver(pill) {
-    if (!pill || swipeObserver || typeof MutationObserver !== 'function') return false;
-    pillWasReady = pill.classList.contains('ag-ready');
-    swipeObserver = new MutationObserver(function () {
-      var isReady = pill.classList.contains('ag-ready');
-      if (!pillWasReady && isReady) trigger('tick');
-      pillWasReady = isReady;
-    });
-    try {
-      swipeObserver.observe(pill, { attributes: true, attributeFilter: ['class'] });
-      return true;
-    } catch (_) {
-      swipeObserver = null;
-      return false;
-    }
-  }
-
-  function watchForSwipePill() {
-    var existing = document.getElementById('aero-swipe-pill');
-    if (existing) {
-      attachSwipePillObserver(existing);
-      return;
-    }
-    if (!document.body || bodyObserver || typeof MutationObserver !== 'function') return;
-    bodyObserver = new MutationObserver(function () {
-      var pill = document.getElementById('aero-swipe-pill');
-      if (pill) {
-        if (bodyObserver) {
-          bodyObserver.disconnect();
-          bodyObserver = null;
-        }
-        attachSwipePillObserver(pill);
-      }
-    });
-    try {
-      bodyObserver.observe(document.body, { childList: true });
-    } catch (_) {
-      bodyObserver = null;
-    }
-  }
-
   function init() {
     injectStyles();
     document.addEventListener('click', onDocumentClick, { capture: true, passive: true });
-    if (document.readyState === 'loading' || !document.body) {
-      document.addEventListener('DOMContentLoaded', watchForSwipePill, { once: true, passive: true });
-    } else {
-      watchForSwipePill();
-    }
   }
 
   init();

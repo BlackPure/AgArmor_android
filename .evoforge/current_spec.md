@@ -1,61 +1,54 @@
-# UX-10 — Density Presets, Font Scale & Full A11y Polish (`density_a11y.js`)
+# UX-11 — Cross-Patch Mobile Layout Harmony & Z-Index Audit (`layout_harmony.js`)
 
 ## Goal
-Complete the consumer side of `UX-05`'s persisted `aero_density` (`cozy` / `compact`) and `aero_font_scale` (`0.9`–`1.2`) controls using semantic CSS custom properties across chat, code, composer, and sidebar, while hydrating missing ARIA roles/labels on Aero chrome (`#aero-pill`, `#aero-toast`, `#aero-steps-card`) and unlabeled icon buttons with a `title` attribute.
+Unify the z-index scale, safe-area inset tokens, and 360px–430px vertical stacking across all existing `web/src/patches/` overlays while eliminating the redundant `#aero-swipe-pill` MutationObserver and documented CSS specificity / Mali GPU layer follow-ups.
 
 ## Files to Create / Edit
-1. **Create** `web/src/patches/density_a11y.js` (<=280 lines, pure ES5 IIFE, trailing LF).
-2. **Edit** `web/src.manifest` — append immediately after `src/patches/conn_hud.js`:
+1. **Create** `web/src/patches/layout_harmony.js` (<=220 lines, pure ES5 IIFE, trailing LF).
+2. **Edit** `web/src.manifest` — append immediately after `src/patches/density_a11y.js`:
    ```
-   bundle iife patches/density_a11y.js
-   src/patches/density_a11y.js
+   bundle iife patches/layout_harmony.js
+   src/patches/layout_harmony.js
    ```
-3. **Edit** `web/index.html` — add `<script src="./generated/patches/density_a11y.js"></script>` immediately after `./generated/patches/conn_hud.js` and strictly before `./generated/bridge.core.js`.
-4. **Do NOT edit** `web/src/patches/aero_ui.js`, `web/src/patches/control_sheet.js`, `web/main.js`, `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/**`, or `armor/**`. Never run `pm install`.
+3. **Edit** `web/index.html` — add `<script src="./generated/patches/layout_harmony.js"></script>` immediately after `./generated/patches/density_a11y.js` and strictly before `./generated/bridge.core.js`.
+4. **Edit** `web/src/patches/haptics.js` — remove redundant `swipeObserver` + `bodyObserver` (lines ~154–190; `swipe_nav.js:312` already triggers `window.__agHaptics.trigger('tick')` directly with hysteresis), and boost `.aero-haptic-ack` specificity for `#aero-pill` and `#aero-scroll-fab`.
+5. **Edit** `web/src/patches/visual_polish.js` — minimal 3-line polish: (a) change `.aero-msg-elevated` animation fill-mode from `both` to `backwards` (L142) to drop persistent Mali GPU stacking contexts; (b) scope `html.light .aero-msg-elevated p` (L117) with `:not(.text-muted)` so muted captions retain contrast; (c) remove `!important` from `:focus-visible` `box-shadow` (L133, L135) so `density_a11y.js` rings and `.aero-haptic-ack` pulses render cleanly.
+6. **Edit** `web/src/patches/swipe_nav.js` — extend `BLOCKED_SEL` (L20) with `#aero-scroll-fab, #aero-toast, #aero-composer-meta`.
+7. **Do NOT edit** `web/src/patches/aero_ui.js`, `web/main.js`, `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/**`, or `armor/**`. Never run `pm install`.
 
-## Guards & Runtime Contract
-- Idempotency guard: `if (window.__AG_DENSITY_A11Y__) return; window.__AG_DENSITY_A11Y__ = true;`
-- Single `<style id="aero-density-a11y-style">` guard.
-- Expose `window.__agDensityA11y = { installed: true, getDensity, setDensity, getFontScale, setFontScale, refreshA11y }`.
-- On boot, ensure `document.documentElement` has `--aero-font-scale` (clamped `0.85..1.25`, default `1`) and exactly one of `aero-density-compact` / `aero-density-cozy` (reading `localStorage` keys `aero_density` and `aero_font_scale` inside `try/catch` only if absent on `<html>`).
-- Zero `setInterval`, zero `fetch` overrides, zero `innerHTML`, zero `preventDefault`, zero `backdrop-filter` / `translateZ` / `will-change`, zero layout reads (`getBoundingClientRect`/`offsetHeight`). All listeners passive (`{ once: true, passive: true }` on `DOMContentLoaded`).
-- Listen passively to `storage` events (for `aero_density` / `aero_font_scale` cross-tab sync) and observe `document.body` via rAF-batched `MutationObserver` (ignoring attribute mutations outside `#aero-steps-card`) to keep ARIA attributes hydrated without loops.
+## Guards & Runtime Contract (`layout_harmony.js`)
+- Idempotency guard: `if (window.__AG_LAYOUT_HARMONY__) return; window.__AG_LAYOUT_HARMONY__ = true;`
+- Single `<style id="aero-layout-harmony-style">` guard.
+- Expose `window.__agLayoutHarmony = { installed: true, getZScale, syncOffsets, getActiveOverlays }`.
+- Zero `setInterval`, zero `fetch` overrides, zero `innerHTML`, zero `preventDefault`, zero `backdrop-filter` / `translateZ` / `will-change`.
+- **Single observer rule:** observe only `document.body` direct attributes/child mutations affecting `#aero-steps-card`, `#aero-conn-pill`, `#aero-toast`, or `#aero-sheet-overlay` via one rAF-batched `MutationObserver` (ignore all other mutations) plus passive `resize` / `visualViewport` listeners (`{ once: true, passive: true }` on `DOMContentLoaded`).
+- When `#aero-steps-card.ag-show` is visible, set `--aero-toast-top` / `--aero-conn-top` cleanly below the card (`top + measured height + 8px`, read inside rAF only when visibility changes) so no top overlay overlaps on 360px–430px viewports. When `#aero-conn-pill` is visible without steps card, push `#aero-toast` down cleanly via `--aero-toast-top`. Clear variables when hidden so steady-state reads are zero.
 
-## CSS Custom Properties & Scoping
-Define on `html` (do NOT scale `html` root `font-size`, so fixed pills/FAB/sheet chrome stay crisp):
-- `--aero-font-scale: 1` (fallback when unset)
-- `html.aero-density-cozy` (default): `--aero-msg-py: 10px; --aero-msg-px: 14px; --aero-msg-gap: 10px; --aero-msg-lh: 1.56; --aero-para-my: 0.48em; --aero-fs-body: calc(14.5px * var(--aero-font-scale, 1)); --aero-fs-code: calc(12.5px * var(--aero-font-scale, 1)); --aero-code-py: 10px; --aero-bq-py: 7px; --aero-sidebar-py: 8px; --aero-sidebar-gap: 6px; --aero-sidebar-fs: calc(13.5px * var(--aero-font-scale, 1)); --aero-composer-fs: calc(14.5px * var(--aero-font-scale, 1));`
-- `html.aero-density-compact`: `--aero-msg-py: 5px; --aero-msg-px: 10px; --aero-msg-gap: 6px; --aero-msg-lh: 1.42; --aero-para-my: 0.28em; --aero-fs-body: calc(13.5px * var(--aero-font-scale, 1)); --aero-fs-code: calc(12px * var(--aero-font-scale, 1)); --aero-code-py: 6px; --aero-bq-py: 4px; --aero-sidebar-py: 4px; --aero-sidebar-gap: 3px; --aero-sidebar-fs: calc(12.5px * var(--aero-font-scale, 1)); --aero-composer-fs: calc(13.5px * var(--aero-font-scale, 1));`
-- Apply tokens cleanly to:
-  - Chat rows (`.aero-msg-elevated, .message-row, [data-role="user"], [data-role="assistant"], [role="article"]`) using `padding-block: var(--aero-msg-py)`, `gap: var(--aero-msg-gap)`, `font-size: var(--aero-fs-body)`, `line-height: var(--aero-msg-lh)`.
-  - Paragraphs & lists inside messages (`margin-block: var(--aero-para-my)`, `line-height: var(--aero-msg-lh)`). Avoid overriding `.text-muted` / `small` color specificity.
-  - Code blocks (`pre, pre > code`) using `font-size: var(--aero-fs-code)` and `padding-block: var(--aero-code-py)` while preserving `var(--font-mono)`.
-  - Blockquotes (`blockquote`) using `padding-block: var(--aero-bq-py)`.
-  - Sidebar items (`aside a, aside button, [data-sidebar] a, [data-sidebar] button`) using `padding-block: var(--aero-sidebar-py)`, `font-size: var(--aero-sidebar-fs)`, and list container gap `--aero-sidebar-gap` (keeping `min-height: 36px` in compact mode for thumb reachability).
-  - Composer input (`[data-lexical-editor], .surface-composer textarea`) using `font-size: var(--aero-composer-fs)`.
-  - Include `html.aero-density-compact #aero-quick-chips` subtle tighter vertical padding (`padding-block: 4px`) if present.
+## Unified Z-Index & Safe-Area Tokens (CSS custom properties on `:root`)
+- `--aero-safe-top: max(10px, env(safe-area-inset-top));`
+- `--aero-safe-right: max(12px, env(safe-area-inset-right));`
+- `--aero-safe-bottom: max(12px, env(safe-area-inset-bottom));`
+- `--aero-safe-left: max(12px, env(safe-area-inset-left));`
+- `--aero-z-chips: 19; --aero-z-composer-meta: 20; --aero-z-fab: 2147482980; --aero-z-swipe-trail: 2147482984; --aero-z-swipe-pill: 2147482985; --aero-z-swipe-hint: 2147482986; --aero-z-conn: 2147482989; --aero-z-pill: 2147482990; --aero-z-toast: 2147482995; --aero-z-steps: 2147482998; --aero-z-sheet: 2147483000;`
+- Apply `@media (max-width: 430px)` rules:
+  - `#aero-pill`: `max-width: calc(100vw - 104px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; right: max(74px, calc(var(--aero-safe-right) + 62px)); top: var(--aero-safe-top); z-index: var(--aero-z-pill);`
+  - `#aero-conn-pill`: `top: var(--aero-conn-top, calc(var(--aero-safe-top) + 38px)); max-width: calc(100vw - 24px); z-index: var(--aero-z-conn);`
+  - `#aero-toast`: `top: var(--aero-toast-top, calc(var(--aero-safe-top) + 38px)); right: var(--aero-safe-right); max-width: calc(100vw - 24px); z-index: var(--aero-z-toast);`
+  - `#aero-steps-card`: `top: calc(var(--aero-safe-top) + 38px); right: var(--aero-safe-right); width: min(260px, calc(100vw - 24px)); z-index: var(--aero-z-steps);`
+  - `#aero-scroll-fab`: `right: max(14px, var(--aero-safe-right)); z-index: var(--aero-z-fab);`
+  - `#aero-sheet-overlay`: `z-index: var(--aero-z-sheet);`
+  - Ensure `#aero-quick-chips` and `#aero-composer-meta` keep `z-index` tokens (`19` / `20`) and never clip horizontally (`max-width: 100%; box-sizing: border-box;`).
 
 ## Dark & Light Mode Styling + Reduced Motion
-- Dark (`html:not(.light)`, `html.dark`): define `--aero-a11y-focus: #7da6ff`, `--aero-a11y-ring: rgba(125,166,255,.55)`, `--aero-density-sep: rgba(147,183,255,.12)`. Keep crisp `#edf3ff` foreground / `#9ab0d9` muted contrast on Aero chrome.
-- Light (`html.light`): define `--aero-a11y-focus: #0284c7`, `--aero-a11y-ring: rgba(2,132,199,.45)`, `--aero-density-sep: rgba(15,23,42,.10)`. Keep `#0f172a` foreground / `#475569` muted contrast (>=4.5:1).
-- Apply `:focus-visible` outline (`2px solid var(--aero-a11y-focus); outline-offset: 2px;`) on `#aero-pill`, `#aero-steps-head .ag-sbtn`, and sidebar interactive items.
-- `@media (prefers-reduced-motion: reduce)` suppresses any transition/animation added by this patch (`transition: none!important;`).
-- Add subtle `transition: padding-block 140ms ease` only under `@media (prefers-reduced-motion: no-preference)`.
-
-## ARIA Hydration (`refreshA11y()`)
-- `#aero-pill`: set `aria-label="Open Aero Control Sheet"`, `aria-haspopup="dialog"`, `aria-controls="aero-sheet-overlay"`, and default `aria-expanded="false"` if missing.
-- `#aero-toast`: set `role="status"`, `aria-live="polite"`, `aria-atomic="true"`.
-- `#aero-steps-card`: set `role="region"`, `aria-labelledby="aero-steps-title"`.
-- `#aero-steps-dot`: set `aria-hidden="true"`.
-- `#aero-steps-list`: set `aria-live="polite"`, `aria-relevant="additions text"`.
-- `#aero-steps-head .ag-sbtn`: first button gets `aria-label` (`Expand steps` if `.ag-collapsed`, else `Collapse steps`) and `aria-expanded` (`false`/`true`); second button gets `aria-label="Clear steps"`. Sync toggle button via a scoped `MutationObserver` on `#aero-steps-card` (`attributeFilter: ['class']`).
-- `aside, [data-sidebar]`: if missing `aria-label` and `aria-labelledby`, set `aria-label="Workspace sidebar"`.
-- Unlabeled `button[title], a[title]`: only when lacking `aria-label`, `aria-labelledby`, and trimmed `textContent`, copy non-empty `title` to `aria-label`.
+- Dark (`html:not(.light)`, `html.dark`): keep frosted midnight palette (`#0b1020`, `rgba(147,183,255,0.22)` hairlines, `#7da6ff` / `#ae9aff` / `#f2a6c8` accents); ensure `#aero-pill.aero-haptic-ack` and `#aero-scroll-fab.aero-haptic-ack` pulse clearly with `0 0 0 2px rgba(125,166,255,0.48), 0 0 12px rgba(174,154,255,0.24)`.
+- Light (`html.light`): crisp daylight contrast (`#0f172a` text, `#475569` muted, `rgba(15,23,42,0.12)` hairlines, `#0284c7` accent); `#aero-pill.aero-haptic-ack` and `#aero-scroll-fab.aero-haptic-ack` pulse with `0 0 0 2px rgba(2,132,199,0.40), 0 0 10px rgba(2,132,199,0.18)`.
+- Under `@media (prefers-reduced-motion: no-preference)`: smooth `top 160ms cubic-bezier(.22,1,.36,1)` on `#aero-toast` and `#aero-conn-pill` when re-stacked.
+- Under `@media (prefers-reduced-motion: reduce)`: disable `top` transitions (`transition: none!important`).
 
 ## Acceptance Checks
-1. `web/src/patches/density_a11y.js` is <=280 lines, pure ES5 (zero `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/optional chaining/nullish coalescing), balanced delimiters, trailing LF.
-2. Registered in `web/src.manifest` and `web/index.html` right after `conn_hud.js` and strictly before `bridge.core.js`; generated bundle `web/generated/patches/density_a11y.js` matches source.
-3. Toggling Cozy/Compact or Font Scale in Aero Control Sheet updates `--aero-font-scale`, `.aero-density-cozy`/`.aero-density-compact`, and visibly adjusts chat/sidebar/composer spacing and text scale without shifting fixed pills/FAB/sheet chrome.
-4. Both dark (`html:not(.light)` / `html.dark`) and light (`html.light`) tokens, `:focus-visible` rings, and `prefers-reduced-motion` rules are present; zero GPU-heavy properties (`backdrop-filter`, `translateZ`, `will-change`).
-5. `git status` shows only `.evoforge/current_spec.md`, `web/src.manifest`, `web/index.html`, `web/src/patches/density_a11y.js`, and `web/generated/patches/density_a11y.js` — zero `do_not_touch` edits, zero `prd.json` edits, zero `pm install`.
-6. `python3 tools/agarmor_harness.py check` exits 0 with 18 web bundles verified, signed APK verified, and `METRIC` strictly > 100.0.
+1. `web/src/patches/layout_harmony.js` is <=220 lines, pure ES5 (zero `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/optional chaining/nullish coalescing), balanced delimiters, trailing LF; generated bundle matches source.
+2. Registered in `web/src.manifest` and `web/index.html` after `density_a11y.js` and strictly before `bridge.core.js`.
+3. `haptics.js` no longer creates a `MutationObserver` on `#aero-swipe-pill` or `document.body`; `.aero-haptic-ack` visibly outranks `#aero-pill` and `#aero-scroll-fab` defaults in both dark and light modes.
+4. `visual_polish.js` uses `backwards` fill-mode on `.aero-msg-elevated`, `:not(.text-muted)` on light message `<p>`, and no `!important` on `:focus-visible` `box-shadow`; `swipe_nav.js` `BLOCKED_SEL` excludes `#aero-scroll-fab`, `#aero-toast`, and `#aero-composer-meta`.
+5. No overlay overlaps at 360px–430px width when `#aero-steps-card`, `#aero-conn-pill`, and `#aero-toast` toggle simultaneously; all z-index values map cleanly to the unified `--aero-z-*` ladder with `#aero-sheet-overlay` strictly highest.
+6. Zero edits to `do_not_touch` files or `prd.json`; zero `pm install`; `python3 tools/agarmor_harness.py check` exits 0 with 19 web bundles verified, APK v2/v3 verified, and `METRIC >= 100.0` (non-decreasing).

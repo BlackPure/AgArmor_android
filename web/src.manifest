@@ -89,3 +89,6 @@ src/patches/conn_hud.js
 
 bundle iife patches/density_a11y.js
 src/patches/density_a11y.js
+
+bundle iife patches/layout_harmony.js
+src/patches/layout_harmony.js

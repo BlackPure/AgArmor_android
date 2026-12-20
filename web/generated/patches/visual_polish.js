@@ -114,7 +114,7 @@
       'box-shadow:0 6px 20px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.92)!important;',
       'backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%);}',
       'html.light .aero-msg-elevated,html.light .message-row{padding-block:8px;gap:10px;border-radius:14px;color:#0f172a;}',
-      'html.light .aero-msg-elevated p,html.light .message-row p,html.light main p{line-height:1.56;margin-block:0.42em;color:#0f172a;}',
+      'html.light .aero-msg-elevated p:not(.text-muted),html.light .message-row p:not(.text-muted),html.light main p:not(.text-muted){line-height:1.56;margin-block:0.42em;color:#0f172a;}',
       USER_BUBBLE_LIGHT + '{',
       'background:rgba(2,132,199,.07)!important;',
       'border:1px solid rgba(2,132,199,.20)!important;',
@@ -130,16 +130,16 @@
       /* Accessible focus-visible rings (never suppress outline without ring) */
       'html:not(.light) :is(button,a,input,textarea,select,[role="button"],[tabindex]):focus-visible,',
       'html.dark :is(button,a,input,textarea,select,[role="button"],[tabindex]):focus-visible{',
-      'outline:none;box-shadow:0 0 0 2px rgba(125,166,255,.55)!important;}',
+      'outline:none;box-shadow:0 0 0 2px rgba(125,166,255,.55);}',
       'html.light :is(button,a,input,textarea,select,[role="button"],[tabindex]):focus-visible{',
-      'outline:none;box-shadow:0 0 0 2px rgba(2,132,199,.42)!important;}',
+      'outline:none;box-shadow:0 0 0 2px rgba(2,132,199,.42);}',
       /* Motion-safe tactile transitions & message entrance (<= 180ms) */
       '@keyframes aeroMsgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}',
       '@media (prefers-reduced-motion:no-preference){',
       'button:not(#aero-pill):not(.ag-sbtn),[role="button"],[role="menuitem"],[role="option"],a{',
       'transition:transform 150ms cubic-bezier(.22,1,.36,1),opacity 150ms cubic-bezier(.22,1,.36,1),border-color 160ms cubic-bezier(.22,1,.36,1);}',
       'button:not(#aero-pill):not(.ag-sbtn):active,[role="button"]:active{transform:scale(.985);}',
-      '.aero-msg-elevated{animation:aeroMsgIn 170ms cubic-bezier(.22,1,.36,1) both;}}',
+      '.aero-msg-elevated{animation:aeroMsgIn 170ms cubic-bezier(.22,1,.36,1) backwards;}}',
       '@media (prefers-reduced-motion:reduce){',
       '.aero-msg-elevated{animation:none!important;}',
       'button,[role="button"],[role="menuitem"],[role="option"],a{transition:none!important;}}'
