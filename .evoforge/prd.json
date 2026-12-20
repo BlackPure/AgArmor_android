@@ -167,7 +167,7 @@
       "id": "UX-24",
       "priority": 24,
       "title": "Final Polish & Consolidated Evolution Release Summary",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Perform final micro-polish pass across visual_polish.js / control_sheet.js / swipe_nav.js and generate a concise human-readable .evoforge/RELEASE_SUMMARY.md listing all 24 rounds, features, and shortcuts."
     }
   ]

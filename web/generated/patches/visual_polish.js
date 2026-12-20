@@ -97,7 +97,7 @@
       'background:rgba(147,183,255,.06);padding:6px 12px;margin:8px 0;color:#c9daf8;border-radius:0 10px 10px 0;}',
       'html:not(.light) hr,html.dark hr{border:0;border-top:1px solid rgba(147,183,255,.14);margin:14px 0;}',
       'html:not(.light) small,html.dark small,html:not(.light) .text-muted,html.dark .text-muted{color:#9ab0d9;}',
-      'html:not(.light) ::selection,html.dark ::selection{background:rgba(147,183,255,.32);color:#edf3ff;}',
+      'html:not(.light) ::selection,html.dark ::selection{background:var(--aero-accent-soft,rgba(147,183,255,.32));color:#edf3ff;}',
       /* Thin frosted scrollbars (dark) */
       'html:not(.light) ::-webkit-scrollbar,html.dark ::-webkit-scrollbar{width:5px;height:5px;}',
       'html:not(.light) ::-webkit-scrollbar-track,html.dark ::-webkit-scrollbar-track{background:transparent;}',
@@ -122,7 +122,7 @@
       'html.light blockquote{border-left:3px solid #0284c7;background:rgba(2,132,199,.05);padding:6px 12px;margin:8px 0;color:#334155;border-radius:0 10px 10px 0;}',
       'html.light hr{border:0;border-top:1px solid rgba(15,23,42,.10);margin:14px 0;}',
       'html.light small,html.light .text-muted{color:#475569;}',
-      'html.light ::selection{background:rgba(2,132,199,.20);color:#0f172a;}',
+      'html.light ::selection{background:var(--aero-accent-soft,rgba(2,132,199,.20));color:#0f172a;}',
       'html.light ::-webkit-scrollbar{width:5px;height:5px;}',
       'html.light ::-webkit-scrollbar-thumb{background:rgba(15,23,42,.20);border-radius:999px;}',
       /* Mobile safe-area breathing room without touching Aero floating pills/cards */
@@ -130,9 +130,9 @@
       /* Accessible focus-visible rings (never suppress outline without ring) */
       'html:not(.light) :is(button,a,input,textarea,select,[role="button"],[tabindex]):focus-visible,',
       'html.dark :is(button,a,input,textarea,select,[role="button"],[tabindex]):focus-visible{',
-      'outline:none;box-shadow:0 0 0 2px rgba(125,166,255,.55);}',
+      'outline:none;box-shadow:0 0 0 2px var(--aero-accent-glow,rgba(125,166,255,.55));}',
       'html.light :is(button,a,input,textarea,select,[role="button"],[tabindex]):focus-visible{',
-      'outline:none;box-shadow:0 0 0 2px rgba(2,132,199,.42);}',
+      'outline:none;box-shadow:0 0 0 2px var(--aero-accent-glow,rgba(2,132,199,.42));}',
       /* Motion-safe tactile transitions & message entrance (<= 180ms) */
       '@keyframes aeroMsgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}',
       '@media (prefers-reduced-motion:no-preference){',
@@ -228,12 +228,14 @@
     }
   }, { passive: true });
 
-  injectStyles();
-  if (document.readyState === 'loading' || !document.body) {
-    document.addEventListener('DOMContentLoaded', activateRuntime, { once: true, passive: true });
-  } else {
-    activateRuntime();
-  }
+  try {
+    injectStyles();
+    if (document.readyState === 'loading' || !document.body) {
+      document.addEventListener('DOMContentLoaded', function () { try { activateRuntime(); } catch (_) {} }, { once: true, passive: true });
+    } else {
+      activateRuntime();
+    }
+  } catch (_) {}
 
   window.__agVisualPolish = {
     installed: true,

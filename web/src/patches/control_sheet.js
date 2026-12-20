@@ -164,7 +164,7 @@
   function bindHandleDrag(handle, sheet) {
     handle.addEventListener('pointerdown', function (e) {
       if (!sheetOpen) return;
-      drag = { id: e.pointerId, sy: e.clientY, dy: 0 }; sheet.classList.add('ag-dragging');
+      drag = { id: e.pointerId, sy: e.clientY, dy: 0, el: handle }; sheet.classList.add('ag-dragging');
       try { handle.setPointerCapture(e.pointerId); } catch (_) {}
     }, { passive: true });
     handle.addEventListener('pointermove', function (e) {
@@ -291,7 +291,7 @@
   }
   function closeSheet() {
     if (!sheetOpen) return false;
-    sheetOpen = false; drag = null;
+    sheetOpen = false; var d = drag; drag = null; try { if (d && d.el && d.el.hasPointerCapture && d.el.hasPointerCapture(d.id)) d.el.releasePointerCapture(d.id); } catch (_) {}
     if (ui) {
       ui.overlay.classList.remove('ag-open'); ui.overlay.setAttribute('aria-hidden', 'true'); ui.overlay.style.opacity = '';
       ui.sheet.classList.remove('ag-dragging'); ui.sheet.style.transform = '';

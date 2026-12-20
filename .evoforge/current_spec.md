@@ -1,50 +1,56 @@
-# UX-23: Cross-Patch Deduplication, Error Boundary & Startup Order Audit
+# UX-24: Final Micro-Polish & Consolidated Release Summary
 
-## Goal
-Tighten existing patches under `web/src/patches/` with zero new patch files, eliminating duplicated CSS rules, dead custom properties, cross-patch selector leaks, subtle visibility/state bugs, and unguarded boot calls while preserving the locked startup order before `bridge.core.js`.
+## Objective
+Close the 24-round EvoForge arc with a surgical accent-harmony, pointer-capture, and error-boundary micro-polish pass across `visual_polish.js`, `control_sheet.js`, `swipe_nav.js`, and `haptics.js`, rebuild generated bundles via the harness, and generate `.evoforge/RELEASE_SUMMARY.md` summarizing all 24 rounds, features, shortcuts, and storage keys.
 
-## Exact Files to Edit
-1. `web/src/patches/layout_harmony.js` (242L)
-   - Remove unused `--aero-harmony-*` declarations (lines 31-32).
-   - Remove duplicated `#aero-pill.aero-haptic-ack` / `#aero-scroll-fab.aero-haptic-ack` rules (lines 43-44); `haptics.js` owns `.aero-haptic-ack`.
-2. `web/src/patches/haptics.js` (166L)
-   - Keep `.aero-haptic-ack` specificity at `(1,2,1)` so `#aero-pill` and `#aero-scroll-fab` always show the pulse, and bind colors to `var(--aero-accent-border, ...)` / `var(--aero-accent-soft, ...)` so dark+light accent presets harmonize automatically.
-   - Wrap `init()` body and `window.__agHaptics` bootstrap in `try { ... } catch (_) {}`; keep `lastTriggerMs`/`lastStyle` updated only after a backend succeeds (or stays accurate via explicit boolean).
-3. `web/src/patches/chat_search.js` (311L)
-   - Append `,[data-aero-msg-actions]` to `EXCLUDE_SEL` (line 17) so `Copy`/`Quote` button labels are never matched or highlighted.
-   - Guard top-level `boot()`/DOM wiring in `try { ... } catch (_) {}`.
-4. `web/src/patches/reading_bar.js` (222L)
-   - In `onScroll(ev)` (lines 158-162), only call `scheduleEval(true)` when `target === activeEl` or `isValidChatScroller(target)`; ignore scrolls from excluded elements (`aside`, `pre`, modals) so they never falsely reveal the bar or reset the idle timer.
-   - Guard `init()` listener registration in `try { ... } catch (_) {}`.
-5. `web/src/patches/conn_hud.js` (230L)
-   - Store active `AbortController` (`activeCtrl`) in `fetchWithTimeout` and abort it cleanly when `checkNow()` or `offline` increments `probeSeq`.
-   - In `dismiss()` (line 208), if `state === 'recovering'`, reset `state = 'healthy'` after clearing `recoverTimer` so `getState()` never sticks on `'recovering'`.
-   - Guard `boot()` in `try { ... } catch (_) {}`.
-6. `web/src/patches/density_a11y.js` (298L)
-   - In `refreshA11y()` (line 191), only call `ensureStepsObserver(card)` when `document.visibilityState !== 'hidden'`.
-   - Scope line 129 `transition` rule away from `sidebar_polish.js` rows (or use `transition-property: padding-block` without clobbering `background-color`/`border-color`/`transform`/`opacity` transitions on `.aero-sb-item`).
-7. `web/src/patches/media_lightbox.js` (331L)
-   - Move `backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);` from closed base rule (line 23) onto `#aero-media-lightbox.ag-open` (line 24) to eliminate an idle Mali GPU blur layer.
-   - Change `el.parentElement` to `el.parentNode` (line 205) for safe nested `<svg>` traversal.
-8. `web/src/patches/aero_ui.js` (347L -> <=347L)
-   - On `visibilitychange === 'hidden'` (line 331), when clearing `hideTimer`, also remove toast visible class (`ag-show`) so an open `#aero-toast` never remains stuck after resuming.
-9. `web/src/patches/markdown_polish.js` (265L)
-   - Keep `tabindex="0"` on `.aero-md-table-wrap` only when `el.scrollWidth > el.clientWidth + 2` (checked only during rAF-batched `syncTables` when visible) to avoid redundant keyboard tab stops on narrow tables.
-10. Rebuild corresponding `web/generated/patches/*.js` via `python3 tools/agarmor_harness.py check` (do NOT hand-edit `web/main.js`, `web/index.html`, `web/src.manifest`, or any `do_not_touch` file).
+## Exact Files to Edit / Create
+- Edit `web/src/patches/visual_polish.js` (currently 244L; keep <=260L, LF + trailing LF)
+- Edit `web/src/patches/control_sheet.js` (currently 349L; strict cap <=350L, LF + trailing LF)
+- Edit `web/src/patches/swipe_nav.js` (currently 346L; strict cap <=350L, LF + trailing LF)
+- Edit `web/src/patches/haptics.js` (currently 171L; keep <=180L, LF + trailing LF)
+- Rebuild via harness: `web/generated/patches/{visual_polish,control_sheet,swipe_nav,haptics}.js`
+- Create `.evoforge/RELEASE_SUMMARY.md` (concise human-readable summary, ~80-120 lines)
 
-## Guards, Error Boundaries & Startup Order
-- Preserve every existing `window.__AG_*__` / `window.__AERO_UI_INSTALLED__` idempotency guard and public API handle (`__agHaptics`, `__agChatSearch`, `__agReadingBar`, `__agConnHud`, `__agDensityA11y`, `__agMediaLightbox`, `__agLayoutHarmony`, `__agMarkdownPolish`).
-- Confirm load order in `web/index.html` and `web/src.manifest`: `web_optimizations.js` -> `touch_model_menu.js` -> `theme_sync.js` -> all 20 Aero patches -> `bridge.core.js` -> `prism_bundle.js (defer)` -> `main.js (defer)`.
-- Wrap any unguarded top-level init/observer setup inside `try { ... } catch (_) {}`; keep all event listeners `{ passive: true }` where no `preventDefault()` is required.
-- Pure ES5 only (no `const`/`let`, arrow functions, classes, template literals, `for..of`, `?.`, `??`), LF endings with trailing newline, every edited file <= 350 lines.
+## 1. `web/src/patches/visual_polish.js`
+- Replace hardcoded `:focus-visible` `box-shadow` colors (lines 133, 135) with `var(--aero-accent-glow,rgba(125,166,255,.55))` (dark) and `var(--aero-accent-glow,rgba(2,132,199,.42))` (light) so focus rings track all 4 Aero presets.
+- Replace hardcoded `::selection` backgrounds (lines 100, 125) with `var(--aero-accent-soft,rgba(147,183,255,.32))` (dark) and `var(--aero-accent-soft,rgba(2,132,199,.20))` (light).
+- Wrap startup `injectStyles()` and `activateRuntime()` calls (lines 231-236) in a safe `try/catch (_) {}` matching Round 23 error-boundary parity. Keep `window.__AG_VISUAL_POLISH__`, `#aero-visual-polish-style`, `window.__agVisualPolish`, and `prefers-reduced-motion` intact.
 
-## Dark + Light & Accent Styling
-- Dark (`html:not(.light)`, `html.dark`): preserve frosted midnight palette (`#0b1020`, `rgba(147,183,255,0.22)`), bind `.aero-haptic-ack` pulse to `var(--aero-accent, #7da6ff)` / `var(--aero-accent-soft, rgba(125,166,255,0.24))`.
-- Light (`html.light`): preserve daylight glass contrast with `var(--aero-accent, #0284c7)` / `var(--aero-accent-soft, rgba(2,132,199,0.18))`.
-- Transitions remain gated by `@media (prefers-reduced-motion: no-preference)` and disabled under `reduce`.
+## 2. `web/src/patches/control_sheet.js` (STRICT <=350L)
+- Fix R16 non-blocking note without adding net lines: inside `bindHandleDrag`, store `el: handle` on `drag` (`drag = { id: e.pointerId, sy: e.clientY, dy: 0, el: handle };`).
+- In `closeSheet()`, capture `var d = drag; drag = null;` and call `try { if (d && d.el && d.el.hasPointerCapture && d.el.hasPointerCapture(d.id)) d.el.releasePointerCapture(d.id); } catch (_) {}` inline so mid-drag Escape/backdrop/Back dismissals cleanly release pointer capture.
+- Preserve `window.__AG_CONTROL_SHEET__`, `window.__agControlSheet`, `window.__AG_BACK_SYNC__`, `window.__agBackHandler`, all `aria-*` attributes, and `#aero-sheet-overlay` dark/light styles verbatim.
+
+## 3. `web/src/patches/swipe_nav.js` (STRICT <=350L)
+- Harmonize active accent states inline (zero extra lines) using existing `accent_themes.js` CSS vars with exact current-value fallbacks:
+  - Dark `#aero-swipe-trail.ag-ready path`: `fill:var(--aero-accent-soft,rgba(174,154,255,.30));stroke:var(--aero-accent-2,#ae9aff);`
+  - Dark `#aero-swipe-pill.ag-ready` / `.aero-swipe-haptic`: `border-color:var(--aero-accent-border,rgba(147,183,255,.85));box-shadow:0 0 18px var(--aero-accent-glow,rgba(125,166,255,.55));`
+  - Light `#aero-swipe-trail.ag-ready path`: `fill:var(--aero-accent-soft,rgba(2,132,199,.24));stroke:var(--aero-accent,#0284c7);`
+  - Light `#aero-swipe-pill.ag-ready` / `.aero-swipe-haptic`: `background:var(--aero-accent,#0284c7);border-color:var(--aero-accent,#0284c7);box-shadow:0 0 16px var(--aero-accent-glow,rgba(2,132,199,.38));`
+  - `#aero-swipe-hint` border-color uses `var(--aero-accent-soft,...)` on dark/light hover parity if concise; keep `#aero-swipe-pill` text contrast crisp white when armed.
+- Preserve `BLOCKED_SEL`, `LOCK_DIST=14`, `TRIGGER_DIST=68`, `HAPTIC_HYST=10`, `window.__AG_SWIPE_NAV__`, and `window.__agSwipeNav` API unchanged.
+
+## 4. `web/src/patches/haptics.js`
+- Fix R23 non-blocking note on lines 61-62: replace `--aero-accent-border` (solid hex `#cfe0ff`/`#0284c7` in `accent_themes.js`) with `--aero-accent-glow` in `.aero-haptic-ack` `box-shadow` (dark fallback `rgba(125,166,255,0.52)`, light fallback `rgba(2,132,199,0.38)`) for softer translucent pulse rings on frosted surfaces.
+
+## 5. `.evoforge/RELEASE_SUMMARY.md`
+- Compile strictly from `.evoforge/CHANGELOG.md`, `.evoforge/prd.json`, and `web/src/patches/*.js`:
+  - Executive header: app (`AgArmor-Android` / `com.agy`), 24 rounds (`UX-01`..`UX-24`), version progression (`2.5.12 code 30` -> latest post-build code), `METRIC` curve (`58.0` -> `100.0` harness cap), safety statement (zero `do_not_touch` edits, zero `pm install`).
+  - Compact Markdown table of all 24 rounds: Round, PRD ID, Title, Key Files, Milestone APK (note `UX-24` as current round).
+  - Feature index grouped by domain: Visual/Themes, Navigation/Gestures, Reading/Code/Markdown, Control Sheet/Export, Native Bridges/Hygiene.
+  - Shortcuts & Gestures table: edge swipe nav, `Ctrl/Cmd+F` search, `Enter`/`Shift+Enter`/`Escape`, lightbox pinch/double-tap/swipe-down/`+`/`-`/`0`, hardware Back priority (`lightbox -> sheet -> search -> gesture -> history`), `Ctrl+B` wide sidebar.
+  - Accent presets (Midnight, Emerald, Amber, Rose) + `localStorage`/`sessionStorage` key reference + `window.__ag*` API summary.
+
+## Guards, Styling & Constraints
+- Pure ES5 IIFEs only (no `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/`?.`/`??`), zero `setInterval(`, zero `innerHTML`, zero `backdrop-filter` added to rows/code, `prefers-reduced-motion` preserved.
+- Both `html:not(.light)`/`html.dark` and `html.light` MUST maintain readable contrast (>=4.5:1 text) and fallbacks if `accent_themes.js` has not painted yet.
+- NEVER modify `do_not_touch` files (`tools/agarmor_harness.py`, `tools/debug.keystore`, `tools/android.jar`, `tools/r8.jar`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`), `web/src.manifest`, `web/index.html`, or `.evoforge/prd.json`. NEVER run `pm install`.
 
 ## Acceptance Checks
-1. Zero edits to `do_not_touch` files (`tools/agarmor_harness.py`, `oauth/**`, `CoreLauncher/Supervisor/ServerService`, `armor/**`, `web/main.js`, `prd.json`) and zero `pm install` calls.
-2. Duplicate check confirms `--aero-harmony-` count == 0 in `layout_harmony.js`, `.aero-haptic-ack` CSS defined only in `haptics.js`, and `[data-aero-msg-actions]` present in `chat_search.js` `EXCLUDE_SEL`.
-3. Startup/ES5 check confirms all 20 flat patch files load strictly before `bridge.core.js`, remain pure ES5, balanced delimiters, LF endings, <= 350 lines each, and zero `setInterval(` calls.
-4. `python3 tools/agarmor_harness.py check` exits `0` with all 27 web bundles valid, signed APK verified on disk, and `METRIC=100.0`.
+1. `visual_polish.js`, `control_sheet.js`, `swipe_nav.js`, and `haptics.js` are all pure ES5, LF with trailing LF, delimiter-balanced, and <=350 lines each (`control_sheet.js` <=350, `swipe_nav.js` <=350).
+2. `git diff` confirms zero duplicate selectors, all new CSS custom-property references use exact `accent_themes.js` names (`--aero-accent`, `--aero-accent-2`, `--aero-accent-soft`, `--aero-accent-border`, `--aero-accent-glow`) with safe fallbacks, and dark+light contrast holds.
+3. `control_sheet.js` releases pointer capture on mid-drag `closeSheet()`; `visual_polish.js` wraps startup in `try/catch`; `haptics.js` uses `--aero-accent-glow`.
+4. `.evoforge/RELEASE_SUMMARY.md` exists, accurately lists all 24 rounds (`UX-01`..`UX-24`), features, shortcuts/gestures, presets, and storage keys, with zero fabricated claims.
+5. `web/generated/patches/*.js` matches updated sources after harness build.
+6. `python3 tools/agarmor_harness.py check` exits 0 (`27` web bundles valid, v2/v3 APK verified on disk under `dist/evolution/`, `METRIC=100.0`).
+
