@@ -17,3 +17,4 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 16	UX-16	KEEP	100.0	Smart Native Back-Button Sync with Modals & Swipe History
 17	UX-17	KEEP	100.0	Aero Control Sheet Live Diagnostics & Custom Accent Presets
 18	UX-18	KEEP	100.0	Mobile Frame-Budget, Idle Throttling & Memory Hygiene Audit
+19	UX-19	KEEP	100.0	Sidebar Conversation List Visual Polish (sidebar_polish.js)

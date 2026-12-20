@@ -132,7 +132,7 @@
       "id": "UX-19",
       "priority": 19,
       "title": "Sidebar Conversation List Visual Polish (sidebar_polish.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/sidebar_polish.js (guard __AG_SIDEBAR_POLISH__) elevating the conversation list & sidebar items with frosted hover/active elevation, subtle accent left-rail on active conversation, crisp mobile touch feedback, and light+dark parity."
     },
     {

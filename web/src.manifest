@@ -107,3 +107,6 @@ src/patches/media_lightbox.js
 
 bundle iife patches/accent_themes.js
 src/patches/accent_themes.js
+
+bundle iife patches/sidebar_polish.js
+src/patches/sidebar_polish.js

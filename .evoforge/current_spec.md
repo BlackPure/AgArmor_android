@@ -1,42 +1,57 @@
-# UX-18 — Mobile Frame-Budget, Idle Throttling & Memory Hygiene Audit
+# UX-19 — Sidebar Conversation List Visual Polish (sidebar_polish.js)
 
 ## Goal
-Pause all background polls, timers, rAF queues, and MutationObservers while `document.visibilityState === 'hidden'`, release detached DOM references, and add passive/rAF guards to resize listeners — with zero new files, zero visual regressions, and every edited patch kept pure ES5 and <=350 lines.
+Elevate the sidebar & conversation list (`aside`, `[data-sidebar]`) with frosted item hover/active elevation, a crisp accent left-rail indicator on the active conversation, tactile mobile press feedback, and seamless parity with all 4 Aero accent presets in both dark and light modes — pure ES5, zero polling, Mali-GPU safe.
 
-## Exact Files to Edit (do NOT add new bundles; keep `web/src.manifest` & `web/index.html` unchanged)
-1. `web/src/patches/aero_ui.js` (320 -> ~335 lines; keep `__AERO_UI_INSTALLED__`)
-   - Replace `setInterval(poll, 1100)` with a single one-shot `setTimeout` (`pollTimer`, `inFlight` flag) that pauses cleanly on `visibilitychange` when `hidden` and resumes immediately on `visible`; clear `hideTimer` on `hidden`.
-   - Wrap L247 `window.addEventListener('resize', ...)` with `{ passive: true }` and rAF-debounce `clampCard(card)` (`resizeRaf`, cancelled on `hidden`).
-   - Cache `r.width`/`r.height` on `pointerdown` in `drag` so `pointermove` stops calling `getBoundingClientRect()` per frame; add `{ once: true, passive: true }` to `DOMContentLoaded` (L316).
-2. `web/src/patches/swipe_nav.js` (347 -> <=349 lines; compact whitespace if needed; keep `__AG_SWIPE_NAV__` & `__agSwipeNav`)
-   - Replace L93 `setInterval(recordCurrentIfConv, 1500)` with visibility-gated `setTimeout` (`convTimer`): `clearTimeout` when `hidden`, reschedule when `visible`.
-3. `web/src/patches/code_ux.js` (344 -> <=350 lines; keep `__AG_CODE_UX__` & `__agCodeUx`)
-   - Store body `observer` ref and `rafId` (replace `rafScheduled` boolean). On `visibilitychange`: when `hidden`, `cancelAnimationFrame(rafId)`, empty `pending`, and `disconnect()` both `observer` and `preObserver`; when `visible`, reconnect observers and enqueue `document.body`.
-4. `web/src/patches/visual_polish.js` (223 -> ~240 lines; keep `__AG_VISUAL_POLISH__` & `__agVisualPolish`)
-   - Store `observer` and `rafId`. On `hidden`: cancel `rafId`, drop `pendingNodes`, and `observer.disconnect()`. On `visible`: reconnect `observer` and call `tagNode(document.body)`.
-5. `web/src/patches/density_a11y.js` (273 -> ~290 lines; keep `__AG_DENSITY_A11Y__` & `__agDensityA11y`)
-   - Gate `scheduleA11y()` on `document.visibilityState !== 'hidden'`. On `hidden`: cancel `rafId` and disconnect `bodyObserver` + `stepsObserver`. On `visible`: reconnect and call `scheduleA11y()`. In `flushA11y()`, disconnect `stepsObserver` if its target card is no longer `isConnected`.
-6. `web/src/patches/quick_chips.js` (316 -> ~335 lines; keep `__AG_QUICK_CHIPS__` & `__agQuickChips`)
-   - Gate `scheduleRefresh()` on `visibilityState !== 'hidden'`. On `hidden`: cancel `rafId` and disconnect `bodyObserver` + `htmlObserver`. On `visible`: restart observers and `scheduleRefresh()`.
-7. `web/src/patches/composer_polish.js` (265 -> ~282 lines; keep `__AG_COMPOSER_POLISH__` & `__agComposerPolish`)
-   - Gate `scheduleRefresh()` on `visibilityState !== 'hidden'`. On `hidden`: cancel `rafId`, clear `liveTimer`/`copyTimer`, and null out `activeEditor`/`activeComposer` if `!el.isConnected`. On `visible`: `scheduleRefresh()`.
-8. `web/src/patches/scroll_fab.js` (285 -> ~300 lines; keep `__AG_SCROLL_FAB__` & `__agScrollFab`)
-   - Gate `scheduleEval()` on `visibilityState !== 'hidden'`. On `hidden`: cancel `rafId` and null out `activeEl`/`candidateEl` if `!el.isConnected`. On `visible`: `scheduleEval(true)`.
-9. `web/src/patches/layout_harmony.js` (207 -> ~228 lines; keep `__AG_LAYOUT_HARMONY__` & `__agLayoutHarmony`)
-   - Gate `scheduleSync()` on `visibilityState !== 'hidden'`. On `hidden`: cancel `rafId` and `observer.disconnect()`. On `visible`: prune detached entries from `observedEls`, reconnect `observer`, and `scheduleSync(true)`.
+## Exact Files to Create / Edit
+1. **Create `web/src/patches/sidebar_polish.js`** (180-240 lines, strictly <=280 lines, pure ES5 IIFE, trailing LF)
+   - Idempotency guard: `if (window.__AG_SIDEBAR_POLISH__) return; window.__AG_SIDEBAR_POLISH__ = true;`
+   - Singleton style ID: `#aero-sidebar-polish-style` (inject once into `document.head || document.documentElement`).
+   - Public handle: `window.__agSidebarPolish = { installed: true, refresh: scheduleSync, getActivePath: getCurrentConvPath, getTaggedCount: getCount }`.
+2. **Edit `web/src.manifest`**: append bundle `bundle iife patches/sidebar_polish.js` + `src/patches/sidebar_polish.js` immediately after `src/patches/accent_themes.js`.
+3. **Edit `web/index.html`**: load `<script src="./generated/patches/sidebar_polish.js"></script>` immediately after `./generated/patches/accent_themes.js` and strictly before `./generated/bridge.core.js`.
+4. **Rebuilt output**: `web/generated/patches/sidebar_polish.js` generated by `python3 tools/agarmor_harness.py check`.
+5. **Do NOT edit** `visual_polish.js`, `density_a11y.js`, `accent_themes.js`, `control_sheet.js`, `web/main.js`, `armor/**`, `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, or `Core*.java`. Never run `pm install`.
 
-## Out of Scope / Already Clean (Do NOT Edit)
-- Leave `control_sheet.js` (349L, no timers/observers), `reading_bar.js`, `msg_actions.js`, `accent_themes.js`, `conn_hud.js`, `media_lightbox.js`, `chat_search.js`, `haptics.js` untouched.
-- Never touch `do_not_touch` files (`tools/agarmor_harness.py`, `tools/*.jar`, `debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`). Never run `pm install`.
+## DOM Targeting & Active-State Tagging
+- Sidebar root selector: `aside, [data-sidebar]`.
+- Conversation item selector (real upstream classes + semantic fallbacks):
+  `a[href^="/c/"], button[data-conversation-id], [data-testid*="conversation"], .sidebar-row, [class*="sidebar-button"]` scoped inside `aside, [data-sidebar]`.
+- Active detection (sets `data-aero-sb-active="1"` on match, removes stale attribute when changed; skips nested icon/action buttons inside a row):
+  - Matches `href` normalized pathname against `location.pathname` when `CONV_RE = /^\/c\/([^/?#]+)/` matches.
+  - Also honors upstream markers: `[aria-current="page"], [aria-selected="true"], [data-active="true"], [data-selected="true"]`.
+- Marks eligible items with `data-aero-sb-item="1"` so styling avoids clobbering unrelated header/footer controls (`.sidebar-product-name-button`, collapse toggles, `<hr>`).
+- Optional tap feedback: passive capture `click` listener scoped to `[data-aero-sb-item="1"]` calls `window.__agHaptics && window.__agHaptics.trigger && window.__agHaptics.trigger('tick')` inside `try/catch`.
 
-## Guards, ES5 & Theme Parity
-- Pure ES5 only (`var`, `function () {}`, no `const`/`let`/arrows/classes/template literals/`async`/`for-of`/`?.`/`??`).
-- Preserve every existing `window.__AG_*__` / `window.__AERO_UI_INSTALLED__` idempotency guard and public API handle (`__agSwipeNav`, `__agCodeUx`, `__agVisualPolish`, `__agDensityA11y`, `__agQuickChips`, `__agComposerPolish`, `__agScrollFab`, `__agLayoutHarmony`).
-- Zero CSS/palette/DOM changes: existing dark (`html:not(.light)`, `html.dark`), light (`html.light`), `prefers-reduced-motion`, `env(safe-area-inset-*)`, and z-index layers remain byte-identical.
-- All `visibilitychange` listeners MUST use `{ passive: true }`; guard DOM removal checks with `el && !el.isConnected` (or `!document.documentElement.contains(el)`).
+## Performance, Observers & Hygiene
+- Pure ES5 only (`var`, `function () {}`; zero `const`/`let`/arrows/classes/template literals/`async`/`for-of`/`?.`/`??`).
+- Zero `setInterval`, zero `fetch` overrides, zero `innerHTML`, zero layout-thrash reads (`getBoundingClientRect`/`offsetHeight`).
+- Zero `backdrop-filter`, `will-change`, or `translateZ` on individual conversation rows (keep frosted blur solely on the outer sidebar already styled by `visual_polish.js`).
+- Single rAF-batched `MutationObserver` watching `aside, [data-sidebar]` (or `document.body` direct `childList` until a sidebar mounts) for `childList` + `subtree` + attribute filter `['aria-current','aria-selected','data-active','data-selected','href']`.
+- Pause cleanly on `document.visibilityState === 'hidden'` (cancel rAF, `observer.disconnect()`); resume and `scheduleSync()` on `visible`. Use `{ passive: true }` on `visibilitychange`, `popstate`, `hashchange`, `click`, and `{ once: true, passive: true }` on `DOMContentLoaded`.
+
+## Dark + Light & Accent Theme Styling
+- Preserve `density_a11y.js` variables (`--aero-sidebar-py`, `--aero-sidebar-gap`, `--aero-sidebar-fs`, `min-height: 36px`) — never hardcode vertical padding or font-size that breaks Cozy/Compact or `--aero-font-scale`.
+- Consume `accent_themes.js` CSS custom properties with safe Aero Midnight fallbacks:
+  `--aero-accent` (`#7da6ff` dark / `#0284c7` light), `--aero-accent-2` (`#ae9aff`), `--aero-accent-3` (`#f2a6c8`), `--aero-accent-soft`, `--aero-accent-border`, `--aero-accent-glow`, `--aero-accent-ink`.
+- **Base item**: `position: relative; border-radius: 10px; border: 1px solid transparent; padding-inline: 10px; touch-action: manipulation;` with hairline left-rail pseudo-element `::before` (`position: absolute; left: 2px; top: 7px; bottom: 7px; width: 3px; border-radius: 999px; opacity: 0; transform: scaleY(0.45); pointer-events: none;`).
+- **Dark mode (`html:not(.light)`, `html.dark`)**:
+  - Hover (`@media (hover: hover)`): `background: rgba(147,183,255,0.09); border-color: rgba(147,183,255,0.16);`
+  - Active (`[data-aero-sb-active="1"]`): `background: var(--aero-accent-soft, rgba(125,166,255,0.15)); border-color: var(--aero-accent-border, rgba(125,166,255,0.34)); color: #edf3ff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 4px 12px rgba(4,8,20,0.28);`
+  - Active rail `::before`: `opacity: 1; transform: scaleY(1); background: linear-gradient(180deg, var(--aero-accent, #7da6ff), var(--aero-accent-2, #ae9aff), var(--aero-accent-3, #f2a6c8)); box-shadow: 0 0 8px var(--aero-accent-glow, rgba(125,166,255,0.45));`
+  - Press (`:active`): `background: rgba(147,183,255,0.14); transform: scale(0.985);`
+- **Light mode (`html.light`)**:
+  - Hover (`@media (hover: hover)`): `background: rgba(15,23,42,0.05); border-color: rgba(15,23,42,0.09);`
+  - Active: `background: var(--aero-accent-soft, rgba(2,132,199,0.10)); border-color: var(--aero-accent-border, rgba(2,132,199,0.28)); color: var(--aero-accent-ink, #0c4a6e); box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 8px rgba(15,23,42,0.06);`
+  - Active rail `::before`: `opacity: 1; transform: scaleY(1); background: linear-gradient(180deg, var(--aero-accent, #0284c7), var(--aero-accent-2, #6366f1));`
+  - Press (`:active`): `background: rgba(15,23,42,0.08); transform: scale(0.985);`
+- **Section headers & dividers**: subtle letter-spacing (`0.04em`) and muted ink (`#9ab0d9` dark / `#475569` light) on sidebar headings/labels; crisp 1px hairline `rgba(147,183,255,0.12)` / `rgba(15,23,42,0.08)` separators.
+- **Focus & Motion**: `:focus-visible` uses `outline: 2px solid var(--aero-accent); outline-offset: -2px;` (never clipped by `overflow: hidden` scroll containers). Transitions (140ms `cubic-bezier(.22,1,.36,1)` on background/border/transform/opacity) gated inside `@media (prefers-reduced-motion: no-preference)`; `@media (prefers-reduced-motion: reduce)` sets `transition: none !important; transform: none !important;`.
 
 ## Acceptance Checks
-1. Static audit confirms zero unconditional `setInterval(` calls remain anywhere in `web/src/patches/*.js`.
-2. Every edited file is <=350 lines, pure ES5 with balanced delimiters, and keeps its trailing LF; `web/generated/patches/*.js` matches rebuilt source bundles (via harness).
-3. `git status` shows only the 9 edited `web/src/patches/*.js` files plus their rebuilt `web/generated/patches/*.js` counterparts (and `.evoforge/*`); zero `do_not_touch` edits, zero `pm install` calls.
-4. `python3 tools/agarmor_harness.py check` exits 0 with all 24 web bundles verified, v2/v3 APK signature verified, and `METRIC=100.0` (non-decreasing).
+1. `web/src/patches/sidebar_polish.js` is pure ES5, <=280 lines, trailing LF, balanced JS/CSS delimiters, idempotent via `window.__AG_SIDEBAR_POLISH__`, exposes `window.__agSidebarPolish`, and creates singleton `#aero-sidebar-polish-style`.
+2. Registered in `web/src.manifest` and loaded in `web/index.html` strictly after `accent_themes.js` and before `bridge.core.js`; `web/generated/patches/sidebar_polish.js` matches source.
+3. Zero `setInterval`, `innerHTML`, `fetch` overrides, `backdrop-filter`, `translateZ`, or `will-change`; `visibilitychange` disconnects observer and cancels rAF when hidden.
+4. Both dark (`html:not(.light)` / `html.dark`) and light (`html.light`) modes + all 4 accent presets + `:focus-visible` + `prefers-reduced-motion` + `density_a11y` min-height parity verified by inspection.
+5. `git status` touches only `.evoforge/*`, `web/src.manifest`, `web/index.html`, `web/src/patches/sidebar_polish.js`, and `web/generated/patches/sidebar_polish.js` (zero `do_not_touch` edits, zero `pm install`).
+6. `python3 tools/agarmor_harness.py check` exits 0 with 25 web bundles verified, signed v2/v3 APK verified on disk, and `METRIC=100.0` (non-decreasing).
