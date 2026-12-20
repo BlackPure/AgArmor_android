@@ -1,3 +1,4 @@
 round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	revisions	commit	summary
 1	UX-01	KEEP	62.0	Visual Depth & Chat Polish (visual_polish.js)
 2	UX-02	KEEP	66.0	Smart Code Block Toolbar (code_ux.js)
+3	UX-03	KEEP	70.0	Floating Scroll-to-Bottom FAB (scroll_fab.js)

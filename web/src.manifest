@@ -68,3 +68,6 @@ src/patches/visual_polish.js
 
 bundle iife patches/code_ux.js
 src/patches/code_ux.js
+
+bundle iife patches/scroll_fab.js
+src/patches/scroll_fab.js

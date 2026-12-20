@@ -20,7 +20,7 @@
       "id": "UX-03",
       "priority": 3,
       "title": "Floating Scroll-to-Bottom FAB (scroll_fab.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/scroll_fab.js (guard __AG_SCROLL_FAB__, id aero-scroll-fab) that detects scroll container offset, smoothly reveals a frosted FAB when scrolled up >280px, and scrolls smoothly to bottom on tap."
     },
     {
