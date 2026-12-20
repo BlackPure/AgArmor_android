@@ -139,3 +139,27 @@ Non-blocking notes:
 3. Non-blocking nit:
    - reading_bar.js lines 126-149 / 158-162: scrolling inside an excluded element (e.g. aside/pre/modal) or document while a valid activeEl is already tracked does not switch activeEl, but still calls scheduleEval(true), which sets pendingReveal=true and can briefly reveal/reset the idle timer for the existing chat scroller. Low severity; safe to leave or tighten in a follow-up.
 - Milestone APK: `AgArmor-evo-r13-reading_bar.apk`
+
+## Round 14 — [UX-14] Message Quick-Action Toolbar (msg_actions.js) (2026-12-20 03:52 UTC)
+- Version: `2.5.25 (code 43)` | Metric: `100.0`
+- Summary: Verified complete UX-14 implementation (msg_actions.js) against .evoforge/current_spec.md: pure ES5 IIFE (284 lines, trailing LF, zero innerHTML/setInterval/fetch/backdrop-filter/translateZ/will-change), idempotent window.__AG_MSG_ACTIONS__ guard, #aero-msg-actions-style singleton, dark/light palettes with :focus-visible and prefers-reduced-motion, clean message text extraction excluding code_ux toolbars/buttons/SVGs, Copy with clipboard + execCommand fallback and 1500ms status feedback, Quote inserting > blockquote (1200-char cap) into textarea/contenteditable/Lexical editors, haptics and #aero-toast feedback via textContent. Registered after reading_bar.js and before bridge.core.js in web/src.manifest and web/index.html; [data-aero-msg-actions] present in swipe_nav.js BLOCKED_SEL. Zero do_not_touch files modified and no pm install executed. python3 tools/agarmor_harness.py check and metric both exited 0 (22 web bundles valid, signed APK verified: AgArmor-evo-latest.apk, 166987470 bytes, 193 classes, 24 web overrides, 642 base assets, METRIC=100.0).
+- Evaluator: Blind evaluation of UX-14 (msg_actions.js) against .evoforge/current_spec.md and workspace state:
+1. Spec compliance (PASS):
+   - web/src/patches/msg_actions.js created (284 lines <= 290, trailing LF, pure ES5 IIFE).
+   - Registered in web/src.manifest (lines 102-103) and web/index.html (line 93) immediately after reading_bar.js and strictly before bridge.core.js.
+   - web/src/patches/swipe_nav.js and web/generated/patches/swipe_nav.js add [data-aero-msg-actions] to BLOCKED_SEL.
+   - Implements __AG_MSG_ACTIONS__ idempotency guard, #aero-msg-actions-style singleton, window.__agMsgActions API ({installed, refresh, copyFrom, quoteFrom, getCount}), role="toolbar" / aria-label="Message actions", primary/fallback/user/excluded selectors, rAF-batched MutationObserver ignoring self-mutations/#aero-toast/#aero-steps-card, visibilityState gating.
+   - Clean extractor strips [data-aero-msg-actions],.aero-code-bar,.aero-code-expand,button,[role="toolbar"],svg, handles br/block newlines, collapses 3+ blank lines to 2, skips text < 4 chars.
+   - Copy uses navigator.clipboard.writeText with offscreen textarea execCommand('copy') fallback, 1500ms Copied/Failed feedback, haptics, and #aero-toast (textContent only, control-char stripped, 1800ms resettable timer).
+   - Quote caps at 1200 chars with ellipsis, prefixes lines with '> ', appends '\n\n', mirrors quick_chips.js composer insertion for textarea/input and contenteditable/Lexical editors, triggers light/error haptic + toast.
+   - Dark (html:not(.light), html.dark) and light (html.light) palettes, :focus-visible rings, and prefers-reduced-motion rules match spec exactly.
+2. Code quality & safety (PASS):
+   - Zero ES6+ syntax hazards (no const/let/arrow/class/template/async/for-of/?./??); JS delimiter balance clean (stack=[], errs=[]); CSS braces 16/16 and parens 26/26. (node binary absent in environment, verified via Python tokenizer + harness.)
+   - Zero innerHTML/outerHTML/setInterval/fetch overrides/backdrop-filter/translateZ/will-change; passive listeners on visibilitychange/popstate/DOMContentLoaded; stopPropagation only on button click; no layout/scroll blockers.
+   - git status shows only expected UX-14 files (.evoforge/current_spec.md, web/src.manifest, web/index.html, web/src/patches/swipe_nav.js, web/generated/patches/swipe_nav.js, web/src/patches/msg_actions.js, web/generated/patches/msg_actions.js); no do_not_touch or prd.json modifications, no pm install.
+   - python3 tools/agarmor_harness.py check exited 0: 22 web bundles verified, signed APK verified (166987470 bytes, 193 classes, 24 web overrides, 642 base assets), METRIC=100.0.
+Minor non-blocking notes:
+   - generated/patches/msg_actions.js ends with double LF (285 lines / 15012 bytes vs 284 lines / 15011 bytes in src), likely from harness bundler padding.
+   - Optional future hygiene: add [data-aero-msg-actions] to chat_search.js EXCLUDE_SEL so "Copy"/"Quote" labels are excluded from in-chat text search (outside UX-14 scope).
+   - In extractCleanText, appending '\n' to all matching nested block elements (div/p/pre/etc.) works cleanly due to collapsing \n{3,} -> \n\n.
+- Milestone APK: `AgArmor-evo-r14-msg_actions.apk`

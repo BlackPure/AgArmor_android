@@ -1,39 +1,47 @@
-# UX-13: Reading Progress Hairline & Top Header Depth (`reading_bar.js`)
+# UX-14 Spec: Message Quick-Action Toolbar (`msg_actions.js`)
 
 ## Goal
-Add an ultra-subtle 2px frosted gradient scroll-progress hairline and soft top-edge scroll-depth veil along the top edge of active chat conversations. Reveals smoothly during scrolling, updates at 60fps via `transform: scaleX(...)` without layout thrash, and fades out automatically when idle.
+Add a compact, non-intrusive floating/inline quick-action strip on assistant messages with one-tap **Copy** and **Quote** (insert Markdown `> ` blockquote into composer), haptic confirmation, and toast feedback—pure ES5, zero native button breakage, and Mali GPU safe.
 
-## Files to Create / Edit (Strict Scope)
-1. **Create** `web/src/patches/reading_bar.js` (pure ES5 IIFE, <=250 lines, trailing LF).
-2. **Edit** `web/src.manifest` — register `bundle iife patches/reading_bar.js` / `src/patches/reading_bar.js` immediately after `patches/chat_search.js`.
-3. **Edit** `web/index.html` — add `<script src="./generated/patches/reading_bar.js"></script>` immediately after `./generated/patches/chat_search.js` and strictly before `./generated/bridge.core.js`.
-4. **Edit** `web/src/patches/layout_harmony.js` — add `readingBar: 2147482988` to `Z_SCALE`, declare `--aero-z-reading-bar:2147482988;`, and bind `#aero-reading-bar,#aero-reading-bar-depth{z-index:var(--aero-z-reading-bar);}` (sits below `#aero-conn-pill` `2147482989` and `#aero-pill` `2147482990`, above `#aero-swipe-hint` `2147482986`).
-5. **Do NOT touch:** `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/**`, `armor/**`, `web/main.js`, `.evoforge/prd.json`, or run `pm install`.
+## Files to Create / Edit
+1. **Create** `web/src/patches/msg_actions.js` (<= 290 lines, pure ES5 IIFE, trailing LF)
+2. **Edit** `web/src.manifest` — append `bundle iife patches/msg_actions.js` + `src/patches/msg_actions.js` right after `patches/reading_bar.js`
+3. **Edit** `web/index.html` — insert `<script src="./generated/patches/msg_actions.js"></script>` right after `reading_bar.js` and strictly before `bridge.core.js`
+4. **Edit** `web/src/patches/swipe_nav.js` — add `[data-aero-msg-actions]` to `BLOCKED_SEL` so horizontal taps/drags on action pills never trigger edge-swipe nav
+5. **Rebuild** via `python3 tools/agarmor_harness.py check` (updates `web/generated/patches/msg_actions.js` and `web/generated/patches/swipe_nav.js`; do NOT touch `web/main.js`, `tools/agarmor_harness.py`, `armor/**`, `oauth/**`, `Core*.java`, or run `pm install`)
 
-## Guards & Runtime Contract
-- **Idempotency guard:** `if (window.__AG_READING_BAR__) return; window.__AG_READING_BAR__ = true;`
-- **Singleton IDs:** `<style id="aero-reading-bar-style">`, track `<div id="aero-reading-bar" aria-hidden="true">` with inner `<div id="aero-reading-bar-fill">`, and top-edge veil `<div id="aero-reading-bar-depth" aria-hidden="true">`. All use `pointer-events: none;`.
-- **Public API:** `window.__agReadingBar = { installed: true, getProgress: fn, isVisible: fn, isDepthActive: fn, refresh: fn, hide: fn };`
-- **Scroller detection:** mirror `scroll_fab.js` exclusion rules (`aside, [data-sidebar], pre, code, .monaco-editor, .xterm, .cm-editor, [role="menu"], [role="listbox"], [role="dialog"], #aero-steps-card, #aero-steps-list, #aero-toast, #aero-sheet-overlay, #aero-chat-search`), `MIN_CLIENT_HEIGHT = 200`, `MIN_SCROLL_RANGE = 160`, and `overflowY` check (`auto|scroll|overlay`). Reject `document.documentElement` / `document.body`.
-- **Motion & idle fade:** capture-phase passive `scroll` listener + passive `resize`, `popstate`, `visualViewport.resize`, and `visibilitychange` listeners; batch DOM/layout reads into a single `requestAnimationFrame` callback. Progress `p = clamp(scrollTop / (scrollHeight - clientHeight), 0, 1)`. Update `#aero-reading-bar-fill` exclusively via `style.transform = 'scaleX(' + p.toFixed(4) + ')'` (`transform-origin: left center`). Add `.ag-active` on scroll and remove after `IDLE_MS = 1100` via a single resettable `setTimeout` (no `setInterval`). Toggle `.ag-depth` on `#aero-reading-bar-depth` when `scrollTop > 12` (clear at `<= 4`). Clear timers and hide when `document.visibilityState === 'hidden'` or active scroller disconnects.
-- **Safety / Mali GPU rules:** pure ES5 only (`var`, `function`, no arrow/let/const/class/template/async/for-of/optional chaining/nullish coalescing), zero `innerHTML`/`outerHTML`, zero `setInterval`, zero `fetch` overrides, zero `preventDefault`, zero `backdrop-filter`, zero `translateZ`, zero permanent `will-change`, zero redundant `MutationObserver`.
+## Guards, Contract & Public API
+- Idempotency guard: `if (window.__AG_MSG_ACTIONS__) return; window.__AG_MSG_ACTIONS__ = true;`
+- Singleton style ID: `#aero-msg-actions-style`
+- Public handle: `window.__agMsgActions = { installed: true, refresh, copyFrom, quoteFrom, getCount }`
+- Strip attribute: `data-aero-msg-actions="1"` + class `aero-msg-actions` (`role="toolbar"`, `aria-label="Message actions"`)
+- Duplicate guard: skip any message node that already owns a `[data-aero-msg-actions]` direct/descendant bar, or is nested inside another matched message node, or sits inside `EXCLUDED_SEL` (`#aero-sheet-overlay,#aero-steps-card,#aero-chat-search,#aero-toast,[role="dialog"],aside,[data-sidebar]`)
 
-## Styling — Dark & Light Modes + Safe Area + A11y
-- **Positioning:** `#aero-reading-bar` fixed at `top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 2px; opacity: 0;`. `#aero-reading-bar-depth` fixed at `top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 18px; opacity: 0;`.
-- **Dark mode (`html:not(.light)`, `html.dark`):**
-  - Fill: `linear-gradient(90deg, #7da6ff 0%, #ae9aff 52%, #f2a6c8 100%)` with subtle `box-shadow: 0 0 8px rgba(125,166,255,0.45)`.
-  - Depth veil: `linear-gradient(180deg, rgba(11,16,32,0.58) 0%, rgba(11,16,32,0.18) 58%, rgba(11,16,32,0) 100%)` + `border-top: 1px solid rgba(147,183,255,0.14)`.
-- **Light mode (`html.light`):**
-  - Fill: `linear-gradient(90deg, #0284c7 0%, #6366f1 55%, #ec4899 100%)` with subtle `box-shadow: 0 0 6px rgba(2,132,199,0.28)`.
-  - Depth veil: `linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.24) 58%, rgba(255,255,255,0) 100%)` + `border-top: 1px solid rgba(15,23,42,0.08)`.
-- **Reduced motion:** `@media (prefers-reduced-motion: no-preference)` applies `opacity 240ms cubic-bezier(.22,1,.36,1)` on bar/depth and `transform 80ms linear` on fill; `@media (prefers-reduced-motion: reduce)` forces `transition: none !important`.
-- **Accessibility:** Both elements are purely decorative (`aria-hidden="true"`, `pointer-events: none`), never steal focus, and stay outside tab order.
+## Assistant Detection & Non-Destructive Mounting
+- Primary selectors: `[data-role="assistant"],[data-message-author="assistant"],[data-author="assistant"],.assistant-message`
+- Fallback selectors (only if not marked user and no descendant matches primary/user): `.message-row,[data-message-id],[data-testid="message-row"],[data-testid*="chat-message"],[role="article"]`
+- User exclusion: `[data-role="user"],[data-message-author="user"],[data-author="user"],.user-message`
+- Mount as an appended last-child footer strip (`position: relative; z-index: 1`) on the assistant container—never reparent, wrap, or overwrite native action buttons or message content
+- Single `MutationObserver` on `document.body` (`childList: true, subtree: true`) ignoring mutations inside `[data-aero-msg-actions]`, `#aero-toast`, and `#aero-steps-card`; rAF-batched scans; pause/skip scans when `document.visibilityState === 'hidden'`; all listeners `{ passive: true }` except button `click` `stopPropagation()`
+
+## Actions: Clean Extraction, Copy, Quote, Haptics & Toast
+- **Clean text extractor**: clone message node, remove `[data-aero-msg-actions],.aero-code-bar,.aero-code-expand,button,[role="toolbar"],svg`, then normalize `\r\n?` -> `\n` and collapse 3+ blank lines to 2; skip mounting if trimmed text length < 4
+- **Copy**: `navigator.clipboard.writeText(text)` with offscreen `textarea` + `document.execCommand('copy')` fallback; button flips to `Copied` (`data-done="1"`) or `Failed` (`data-err="1"`) for 1500ms; triggers `window.__agHaptics.trigger('success')` / `'error'`
+- **Quote**: format trimmed excerpt (capped at 1200 chars with `\u2026`) as `> ` prefixed lines plus trailing `\n\n`; insert into composer via the same safe Lexical/textarea flow as `quick_chips.js` (native value setter + `input`/`change` for `textarea`/`input`; Selection + `execCommand('insertText')` + text-node/`input` fallback for `contenteditable`/`[data-lexical-editor]`); focus composer; trigger `window.__agHaptics.trigger('light')`
+- **Toast feedback**: reuse `#aero-toast` via `textContent` only (strip control chars), add `.show`, auto-clear after 1800ms with a single resettable timer (no `innerHTML`, no polling `setInterval`)
+
+## Dark & Light Mode Styling + Accessibility
+- No `backdrop-filter`, `translateZ`, or `will-change` on per-message strips (Mali GPU safe)
+- Font: `'Aero Comfortaa','Comfortaa',system-ui,-apple-system,sans-serif`; pill buttons `min-height: 30px`, `padding: 0 10px`, `border-radius: 999px`, `font-size: 11px`, `font-weight: 600`, `touch-action: manipulation`, gap `6px`, `margin-top: 6px`
+- **Dark** (`html:not(.light)`, `html.dark`): bg `rgba(15,23,44,0.78)`, border `1px solid rgba(147,183,255,0.22)`, text `#dce8ff`, hover/active bg `rgba(125,166,255,0.18)` + border `rgba(125,166,255,0.48)`, `data-done="1"` `#7ee0b8`, `data-err="1"` `#f2a6c8`, `:focus-visible` ring `0 0 0 2px rgba(125,166,255,0.60)`
+- **Light** (`html.light`): bg `rgba(255,255,255,0.88)`, border `1px solid rgba(15,23,42,0.12)`, text `#0f172a`, hover/active bg `rgba(2,132,199,0.12)` + border `rgba(2,132,199,0.42)`, `data-done="1"` `#047857`, `data-err="1"` `#be123c`, `:focus-visible` ring `0 0 0 2px rgba(2,132,199,0.55)`
+- Motion: `140ms ease` color/bg/border transitions under `@media (prefers-reduced-motion:no-preference)`; `transition: none!important` under `reduce`
+- A11y: `type="button"`, descriptive `aria-label` (`"Copy message text"`, `"Quote message to composer"`), high contrast in both themes
 
 ## Acceptance Checks
-1. `web/src/patches/reading_bar.js` exists, <=250 lines, trailing LF, pure ES5 with balanced JS/CSS delimiters, idempotent `window.__AG_READING_BAR__` guard, `#aero-reading-bar-style`, `#aero-reading-bar`, `#aero-reading-bar-fill`, `#aero-reading-bar-depth`, and `window.__agReadingBar` API.
-2. Registered in `web/src.manifest` and loaded in `web/index.html` right after `chat_search.js` and strictly before `bridge.core.js`.
-3. `web/src/patches/layout_harmony.js` registers `--aero-z-reading-bar: 2147482988` (`Z_SCALE.readingBar`) with zero overlap against `#aero-pill`, `#aero-conn-pill`, `#aero-chat-search`, and `#aero-steps-card` on 360px-430px viewports.
-4. Both dark (`html:not(.light)`/`html.dark`) and light (`html.light`) gradients, top-edge depth veils, `env(safe-area-inset-top, 0px)`, and `prefers-reduced-motion` rules are present; zero `backdrop-filter`/`translateZ`/`will-change`/`setInterval`/`innerHTML`/`fetch` overrides.
-5. `git status` shows only expected EvoForge/web files (no `do_not_touch`, no `prd.json` edits, no `pm install`).
-6. `python3 tools/agarmor_harness.py check` exits `0`, verifies all web bundles (21 bundles) and signed APK on disk, with `METRIC` non-decreasing (`100.0`).
-
+1. `web/src/patches/msg_actions.js` is pure ES5 (zero `const`/`let`/arrow/`class`/template-literal/`async`/`for-of`/optional-chaining), <= 290 lines, zero `innerHTML`/`setInterval`/`fetch` overrides
+2. Registered in `web/src.manifest` and `web/index.html` after `reading_bar.js` and before `bridge.core.js`; `[data-aero-msg-actions]` added to `swipe_nav.js` `BLOCKED_SEL`
+3. Copy excludes `code_ux.js` toolbar labels and works with clipboard fallback; Quote inserts `> ` blockquote into both `textarea` and `contenteditable` editors without breaking native message buttons
+4. Dark & light styles + `prefers-reduced-motion` + `:focus-visible` present; zero `backdrop-filter` / `translateZ` / `will-change` on strips
+5. `git status` shows only expected files (zero `do_not_touch`, zero `prd.json` edits, zero `pm install`)
+6. `python3 tools/agarmor_harness.py check` exits 0 with all 22 web bundles valid, signed APK verified, and `METRIC=100.0`

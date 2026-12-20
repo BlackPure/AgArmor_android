@@ -97,7 +97,7 @@
       "id": "UX-14",
       "priority": 14,
       "title": "Message Quick-Action Toolbar (msg_actions.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/msg_actions.js (guard __AG_MSG_ACTIONS__) adding non-intrusive Copy Text / Quote-to-Composer actions on assistant messages with haptic confirmation and toast feedback without breaking native buttons."
     },
     {
