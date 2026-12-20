@@ -1,6 +1,6 @@
 {
   "project": "AgArmor-Android",
-  "version": 3,
+  "version": 4,
   "items": [
     {
       "id": "UX-01",
@@ -169,6 +169,48 @@
       "title": "Final Polish & Consolidated Evolution Release Summary",
       "status": "done",
       "acceptance": "Perform final micro-polish pass across visual_polish.js / control_sheet.js / swipe_nav.js and generate a concise human-readable .evoforge/RELEASE_SUMMARY.md listing all 24 rounds, features, and shortcuts."
+    },
+    {
+      "id": "UX-25",
+      "priority": 25,
+      "title": "Unified Aero Feature-Flag Toggles inside Control Sheet",
+      "status": "pending",
+      "acceptance": "Add a clean collapsible Modules section in web/src/patches/control_sheet.js allowing individual instant toggles (persisted in localStorage) for optional Aero overlays (Quick Chips, Reading Bar, Msg Actions, Code Toolbar, Scroll FAB, Haptics) so the user can customize minimalism vs power features in 1 tap."
+    },
+    {
+      "id": "UX-26",
+      "priority": 26,
+      "title": "Native Splash Screen Accent Harmonization",
+      "status": "pending",
+      "acceptance": "Harmonize NativeSplashDotsView.java / SplashLoadingHtml.java / SplashController.java with the persisted Aero accent palette from ThemePrefs so app cold-start matches the chosen theme seamlessly without flashing."
+    },
+    {
+      "id": "UX-27",
+      "priority": 27,
+      "title": "Recent Conversations Quick-Switch Strip in Aero Control Sheet (quick_switch.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/quick_switch.js (guard __AG_QUICK_SWITCH__) recording the last 5 visited /c/<id> conversations (title + path in sessionStorage/localStorage) and rendering a compact 1-tap recent switcher inside Aero Control Sheet."
+    },
+    {
+      "id": "UX-28",
+      "priority": 28,
+      "title": "Smart Streaming Scroll-Lock & Live Activity Pill on Scroll FAB",
+      "status": "pending",
+      "acceptance": "Enhance web/src/patches/scroll_fab.js so when scrolled up while new assistant tokens arrive in the DOM, the FAB displays a subtle pulsing unread dot/indicator and smoothly returns to bottom on tap without fighting upward reading."
+    },
+    {
+      "id": "UX-29",
+      "priority": 29,
+      "title": "Touch & Gesture Conflict Hardening Pass",
+      "status": "pending",
+      "acceptance": "Audit touchstart/touchmove/pointer handlers across swipe_nav.js, media_lightbox.js, aero_ui.js, markdown_polish.js, and code_ux.js to guarantee zero gesture collision when scrolling horizontal tables/code, pinching images, or dragging the Safe Steps card."
+    },
+    {
+      "id": "UX-30",
+      "priority": 30,
+      "title": "Zero-Bloat CSS/JS Hygiene Trim & v30 Release Summary",
+      "status": "pending",
+      "acceptance": "Trim redundant rules/listeners across web/src/patches/, verify every patch adheres cleanly to <350 lines and zero console warnings, and update .evoforge/RELEASE_SUMMARY.md covering all 30 rounds."
     }
   ]
 }
