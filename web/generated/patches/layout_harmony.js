@@ -3,7 +3,7 @@
  *   - Unifies safe-area inset tokens and z-index ladder (--aero-z-*) across all Aero overlays
  *   - Prevents 360px-430px overlap between #aero-steps-card, #aero-conn-pill, and #aero-toast
  *   - Single rAF-batched MutationObserver on body direct children + watched overlay classes
- *   - Pure ES5, passive listeners, dark/light haptic ack parity, Mali GPU safe
+ *   - Pure ES5, passive listeners, clean layout & safe-area parity, Mali GPU safe
  */
 (function () {
   'use strict';
@@ -28,8 +28,6 @@
   function buildStyles() {
     return [
       ':root{--aero-safe-top:max(10px,env(safe-area-inset-top));--aero-safe-right:max(12px,env(safe-area-inset-right));--aero-safe-bottom:max(12px,env(safe-area-inset-bottom));--aero-safe-left:max(12px,env(safe-area-inset-left));--aero-z-chips:19;--aero-z-composer-meta:20;--aero-z-fab:2147482980;--aero-z-swipe-trail:2147482984;--aero-z-swipe-pill:2147482985;--aero-z-swipe-hint:2147482986;--aero-z-reading-bar:2147482988;--aero-z-conn:2147482989;--aero-z-pill:2147482990;--aero-z-search:2147482992;--aero-z-toast:2147482995;--aero-z-steps:2147482998;--aero-z-sheet:2147483000;--aero-z-lightbox:2147483005;}',
-      'html:not(.light),html.dark{--aero-harmony-bg:#0b1020;--aero-harmony-border:rgba(147,183,255,0.22);--aero-harmony-accent:#7da6ff;--aero-harmony-lavender:#ae9aff;--aero-harmony-rose:#f2a6c8;}',
-      'html.light{--aero-harmony-fg:#0f172a;--aero-harmony-muted:#475569;--aero-harmony-border:rgba(15,23,42,0.12);--aero-harmony-accent:#0284c7;}',
       '#aero-quick-chips{z-index:var(--aero-z-chips);max-width:100%;box-sizing:border-box;}',
       '#aero-composer-meta{z-index:var(--aero-z-composer-meta);max-width:100%;box-sizing:border-box;}',
       '#aero-scroll-fab{z-index:var(--aero-z-fab);}#aero-swipe-trail{z-index:var(--aero-z-swipe-trail);}',
@@ -40,8 +38,6 @@
       '#aero-chat-search{z-index:var(--aero-z-search);}',
       '#aero-toast{top:var(--aero-toast-top,calc(var(--aero-safe-top) + 38px));right:var(--aero-safe-right);z-index:var(--aero-z-toast);}',
       '#aero-steps-card{z-index:var(--aero-z-steps);}#aero-sheet-overlay{z-index:var(--aero-z-sheet);}#aero-media-lightbox{z-index:var(--aero-z-lightbox);}',
-      'html:not(.light) #aero-pill.aero-haptic-ack,html.dark #aero-pill.aero-haptic-ack,html:not(.light) #aero-scroll-fab.aero-haptic-ack,html.dark #aero-scroll-fab.aero-haptic-ack{box-shadow:0 0 0 2px rgba(125,166,255,0.48),0 0 12px rgba(174,154,255,0.24);}',
-      'html.light #aero-pill.aero-haptic-ack,html.light #aero-scroll-fab.aero-haptic-ack{box-shadow:0 0 0 2px rgba(2,132,199,0.40),0 0 10px rgba(2,132,199,0.18);}',
       '@media (max-width:430px){',
       '#aero-pill{max-width:calc(100vw - 104px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;right:max(74px,calc(var(--aero-safe-right) + 62px));top:var(--aero-safe-top);z-index:var(--aero-z-pill);}',
       '#aero-conn-pill{top:var(--aero-conn-top,calc(var(--aero-safe-top) + 38px));max-width:calc(100vw - 24px);z-index:var(--aero-z-conn);}',
@@ -224,17 +220,19 @@
     return copy;
   }
 
-  injectStyles();
-  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
-  window.addEventListener('resize', onResize, { passive: true });
-  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
-    window.visualViewport.addEventListener('resize', onResize, { passive: true });
-  }
-  if (document.readyState === 'loading' || !document.body) {
-    document.addEventListener('DOMContentLoaded', onReady, { once: true, passive: true });
-  } else {
-    onReady();
-  }
+  try {
+    injectStyles();
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+      window.visualViewport.addEventListener('resize', onResize, { passive: true });
+    }
+    if (document.readyState === 'loading' || !document.body) {
+      document.addEventListener('DOMContentLoaded', onReady, { once: true, passive: true });
+    } else {
+      onReady();
+    }
+  } catch (_) {}
 
   window.__agLayoutHarmony = {
     installed: true, getZScale: getZScale, syncOffsets: syncOffsets, getActiveOverlays: getActiveOverlays

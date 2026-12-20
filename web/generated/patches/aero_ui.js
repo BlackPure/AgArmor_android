@@ -329,7 +329,7 @@ if (!window.__AERO_UI_INSTALLED__) {
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {
         if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
-        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; var t = document.getElementById('aero-toast'); if (t && t.classList) t.classList.remove('show', 'ag-show'); }
         if (resizeRaf) { window.cancelAnimationFrame(resizeRaf); resizeRaf = 0; }
       } else {
         if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
@@ -339,12 +339,11 @@ if (!window.__AERO_UI_INSTALLED__) {
     poll();
   }
 
-  injectAeroStyles();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountUi, { once: true, passive: true });
-  } else {
-    mountUi();
-  }
+  try {
+    injectAeroStyles();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUi, { once: true, passive: true });
+    else mountUi();
+  } catch (_) {}
 }
 
 

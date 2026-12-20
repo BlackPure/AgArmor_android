@@ -16,7 +16,7 @@
 
   var state = 'healthy', failCount = 0, backoffIdx = 0;
   var dismissed = false, inFlight = false, checkingLabel = false, probeSeq = 0;
-  var pollTimer = null, recoverTimer = null, pillEl = null, labelEl = null;
+  var pollTimer = null, recoverTimer = null, activeCtrl = null, pillEl = null, labelEl = null;
 
   function isHiddenDoc() { try { return document.visibilityState === 'hidden'; } catch (_) { return false; } }
   function isNavigatorOffline() { try { return typeof navigator !== 'undefined' && navigator.onLine === false; } catch (_) { return false; } }
@@ -102,6 +102,11 @@
 
   function clearPoll() { if (pollTimer !== null) { clearTimeout(pollTimer); pollTimer = null; } }
   function clearRecoverTimer() { if (recoverTimer !== null) { clearTimeout(recoverTimer); recoverTimer = null; } }
+  function abortActive() {
+    var ctrl = activeCtrl;
+    activeCtrl = null;
+    try { if (ctrl) ctrl.abort(); } catch (_) {}
+  }
 
   function nextDelayMs() {
     if ((state === 'healthy' || state === 'recovering') && failCount === 0) return HEALTHY_MS;
@@ -121,13 +126,21 @@
     if (typeof window.fetch !== 'function') { done(false, null, 'no-fetch'); return; }
     var settled = false;
     var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    activeCtrl = ctrl;
     var tid = setTimeout(function () {
       if (settled) return;
       settled = true;
+      if (activeCtrl === ctrl) activeCtrl = null;
       try { if (ctrl) ctrl.abort(); } catch (_) {}
       done(false, null, 'timeout');
     }, PROBE_TIMEOUT_MS);
-    function finish(ok, val, err) { if (settled) return; settled = true; clearTimeout(tid); done(ok, val, err); }
+    function finish(ok, val, err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(tid);
+      if (activeCtrl === ctrl) activeCtrl = null;
+      done(ok, val, err);
+    }
     var opts = { method: 'GET', cache: 'no-store', credentials: 'same-origin' };
     if (ctrl) opts.signal = ctrl.signal;
     try {
@@ -201,30 +214,38 @@
   }
 
   function checkNow() {
-    dismissed = false; backoffIdx = 0; inFlight = false; probeSeq += 1;
+    dismissed = false; backoffIdx = 0; inFlight = false; probeSeq += 1; abortActive();
     runProbe(true);
     return state;
   }
-  function dismiss() { dismissed = true; checkingLabel = false; clearRecoverTimer(); render(); }
+  function dismiss() {
+    dismissed = true; checkingLabel = false; clearRecoverTimer();
+    if (state === 'recovering') state = 'healthy';
+    render();
+  }
   function getState() { return state; }
   function onPillTap() { triggerHaptic('tick'); checkingLabel = true; dismissed = false; render(); checkNow(); }
 
-  document.addEventListener('visibilitychange', function () {
-    if (isHiddenDoc()) clearPoll();
-    else if (!inFlight) runProbe(false);
-  }, { passive: true });
-  window.addEventListener('online', function () { backoffIdx = 0; if (!inFlight) runProbe(true); }, { passive: true });
-  window.addEventListener('offline', function () {
-    backoffIdx = 0; inFlight = false; probeSeq += 1; markFailure('offline', true);
-  }, { passive: true });
-
   function boot() {
-    ensurePill(); render();
-    if (isNavigatorOffline()) markFailure('offline', true);
-    else if (!isHiddenDoc()) scheduleNext();
+    try {
+      ensurePill(); render();
+      if (isNavigatorOffline()) markFailure('offline', true);
+      else if (!isHiddenDoc()) scheduleNext();
+    } catch (_) {}
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { passive: true, once: true });
-  else boot();
+
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (isHiddenDoc()) clearPoll();
+      else if (!inFlight) runProbe(false);
+    }, { passive: true });
+    window.addEventListener('online', function () { backoffIdx = 0; if (!inFlight) runProbe(true); }, { passive: true });
+    window.addEventListener('offline', function () {
+      backoffIdx = 0; inFlight = false; probeSeq += 1; abortActive(); markFailure('offline', true);
+    }, { passive: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { passive: true, once: true });
+    else boot();
+  } catch (_) {}
 
   window.__agConnHud = { installed: true, getState: getState, checkNow: checkNow, dismiss: dismiss };
 })();

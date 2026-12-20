@@ -58,9 +58,10 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent = [
-      'html:not(.light) .' + ACK_CLASS + ',html.dark .' + ACK_CLASS + ',html:not(.light) #aero-pill.' + ACK_CLASS + ',html.dark #aero-pill.' + ACK_CLASS + ',html:not(.light) #aero-scroll-fab.' + ACK_CLASS + ',html.dark #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px rgba(125,166,255,0.48),0 0 12px rgba(174,154,255,0.24);transition:box-shadow 140ms ease-out;}',
-      'html.light .' + ACK_CLASS + ',html.light #aero-pill.' + ACK_CLASS + ',html.light #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px rgba(2,132,199,0.40),0 0 10px rgba(2,132,199,0.18);transition:box-shadow 140ms ease-out;}',
-      '@media (prefers-reduced-motion:reduce){.' + ACK_CLASS + '{transition:none!important;}}'
+      'html:not(.light) .' + ACK_CLASS + ',html.dark .' + ACK_CLASS + ',html:not(.light) #aero-pill.' + ACK_CLASS + ',html.dark #aero-pill.' + ACK_CLASS + ',html:not(.light) #aero-scroll-fab.' + ACK_CLASS + ',html.dark #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px var(--aero-accent-border,var(--aero-accent,#7da6ff)),0 0 12px var(--aero-accent-soft,rgba(125,166,255,0.24));}',
+      'html.light .' + ACK_CLASS + ',html.light #aero-pill.' + ACK_CLASS + ',html.light #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px var(--aero-accent-border,var(--aero-accent,#0284c7)),0 0 10px var(--aero-accent-soft,rgba(2,132,199,0.18));}',
+      '@media (prefers-reduced-motion:no-preference){.' + ACK_CLASS + ',#aero-pill.' + ACK_CLASS + ',#aero-scroll-fab.' + ACK_CLASS + '{transition:box-shadow 140ms ease-out;}}',
+      '@media (prefers-reduced-motion:reduce){.' + ACK_CLASS + ',#aero-pill.' + ACK_CLASS + ',#aero-scroll-fab.' + ACK_CLASS + '{transition:none!important;}}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -85,23 +86,24 @@
     var now = Date.now();
     if (now - lastTriggerMs < THROTTLE_MS) return false;
     var norm = normalizeStyle(style);
-    lastTriggerMs = now;
-    lastStyle = norm;
+    var fired = false;
     try {
       if (window.Android && typeof window.Android.haptic === 'function') {
         window.Android.haptic(norm);
-        return true;
-      }
-      if (window.AndroidBridge && typeof window.AndroidBridge.haptic === 'function') {
+        fired = true;
+      } else if (window.AndroidBridge && typeof window.AndroidBridge.haptic === 'function') {
         window.AndroidBridge.haptic(norm);
-        return true;
-      }
-      if (navigator && typeof navigator.vibrate === 'function') {
+        fired = true;
+      } else if (navigator && typeof navigator.vibrate === 'function') {
         navigator.vibrate(ALLOWED_STYLES[norm]);
-        return true;
+        fired = true;
       }
     } catch (_) {}
-    return false;
+    if (fired) {
+      lastTriggerMs = now;
+      lastStyle = norm;
+    }
+    return fired;
   }
 
   function setEnabled(flag) {
@@ -149,18 +151,21 @@
   }
 
   function init() {
-    injectStyles();
-    document.addEventListener('click', onDocumentClick, { capture: true, passive: true });
+    try {
+      injectStyles();
+      document.addEventListener('click', onDocumentClick, { capture: true, passive: true });
+    } catch (_) {}
   }
 
-  init();
-
-  window.__agHaptics = {
-    installed: true,
-    trigger: trigger,
-    setEnabled: setEnabled,
-    isEnabled: isEnabled,
-    getLastStyle: getLastStyle,
-    test: trigger
-  };
+  try {
+    init();
+    window.__agHaptics = {
+      installed: true,
+      trigger: trigger,
+      setEnabled: setEnabled,
+      isEnabled: isEnabled,
+      getLastStyle: getLastStyle,
+      test: trigger
+    };
+  } catch (_) {}
 })();

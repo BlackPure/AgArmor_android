@@ -1,55 +1,50 @@
-# UX-22: Native Status/Nav Bar Accent Sync with Aero Palettes
+# UX-23: Cross-Patch Deduplication, Error Boundary & Startup Order Audit
 
 ## Goal
-Subtly harmonize Android status bar, navigation bar, and API 28+ navigation-bar divider colors with the 4 Aero accent presets (`midnight`, `emerald`, `amber`, `rose`) in both dark and light modes, persisted natively so cold launches and theme toggles never flash.
+Tighten existing patches under `web/src/patches/` with zero new patch files, eliminating duplicated CSS rules, dead custom properties, cross-patch selector leaks, subtle visibility/state bugs, and unguarded boot calls while preserving the locked startup order before `bridge.core.js`.
 
-## Exact Files to Edit (zero new files, zero `do_not_touch` edits)
-1. `app/src/main/java/com/agy/theme/ThemeColors.java`
-   - Add constants `ACCENT_MIDNIGHT = "midnight"`, `ACCENT_EMERALD = "emerald"`, `ACCENT_AMBER = "amber"`, `ACCENT_ROSE = "rose"`.
-   - Add `isValidAccent(String)` and `normalizeAccent(String)` (trim/lowercase `Locale.US`, fallback `"midnight"`).
-   - Add `barColor(boolean dark, String accent)` and `dividerColor(boolean dark, String accent)`:
-     - Dark (`dark == true`): `midnight` bar `0xFF0B1020` / div `0x337DA6FF`; `emerald` bar `0xFF071411` / div `0x3334D399`; `amber` bar `0xFF151009` / div `0x33FBBF24`; `rose` bar `0xFF160C18` / div `0x33F472B6`.
-     - Light (`dark == false`): `midnight` bar `0xFFFFFFFF` / div `0x1F0284C7`; `emerald` bar `0xFFF4FBF8` / div `0x24059669`; `amber` bar `0xFFFDF8F0` / div `0x24D97706`; `rose` bar `0xFFFDF5F9` / div `0x24DB2777`.
-   - Keep `COLOR_DARK` (`0xFF0B1020`) and `COLOR_LIGHT` (`0xFFFFFFFF`) unchanged so splash and WebView base backgrounds never clash or flash.
-2. `app/src/main/java/com/agy/theme/ThemePrefs.java`
-   - Add `KEY_ACCENT = "aero_accent_preset_v1"` in existing `PREFS = "agy_prefs"`.
-   - Add `loadAccent(Context appContext)` (returns `ThemeColors.normalizeAccent(...)`, default `"midnight"`) and `saveAccent(Context appContext, String accent)` (normalizes before `.apply()`, null-safe).
-3. `app/src/main/java/com/agy/theme/ActivityPainter.java`
-   - Keep `public static void apply(Activity activity, boolean dark)` delegating to `apply(activity, dark, ThemeColors.ACCENT_MIDNIGHT)`.
-   - Add `public static void apply(Activity activity, boolean dark, String accent)`:
-     - Guard `activity == null || activity.isFinishing() || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())` and `window == null`.
-     - Compute `barBg = ThemeColors.barColor(dark, accent)`, `baseBg = dark ? ThemeColors.COLOR_DARK : ThemeColors.COLOR_LIGHT`, `divider = ThemeColors.dividerColor(dark, accent)`.
-     - Call `window.addFlags(FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)`.
-     - Skip redundant paints (compare `window.getStatusBarColor() != barBg`, `window.getNavigationBarColor() != barBg`, and `newFlags != flags`) to prevent frame flashes; wrap bar/divider writes in `try/catch (Throwable ignored)`.
-     - API 28+ (`Build.VERSION_CODES.P`): `if (window.getNavigationBarDividerColor() != divider) window.setNavigationBarDividerColor(divider)`.
-     - Set `window.setBackgroundDrawable(new ColorDrawable(baseBg))` and `decor.setBackgroundColor(baseBg)` only when needed (keep `baseBg` neutral to match `SplashController` and `WebViewPainter`).
-     - Dark mode clears `SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` and (API 26+) `SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR`; light mode sets them.
-4. `app/src/main/java/com/agy/theme/ThemeController.java`
-   - Hold `private String accent;` initialized from `ThemePrefs.loadAccent(this.appContext)`.
-   - Add `public String accent()`, `public boolean setAccent(String raw)` (validate via `ThemeColors.isValidAccent`, normalize, persist via `ThemePrefs.saveAccent`, early-return `true` if unchanged, else post `ActivityPainter.apply(activity, isDark(), accent)` on main thread via `MainThreadPost.post`).
-   - Pass `accent` to `ActivityPainter.apply(activity, dark, accent)` in `setTheme(...)` and `onVisualThemeChanged(...)`.
-5. `app/src/main/java/com/agy/theme/ThemeManager.java`
-   - Delegate `getAccent()` and `setAccent(String)` to `controller`, and pass `controller.accent()` in `applyToActivity(Activity)` (so `MainActivity.onCreate` and `ThemeRefresher.refresh` apply accent automatically with zero edits to either file).
-6. `app/src/main/java/com/agy/bridge/ThemeBridge.java`
-   - Add unannotated delegates `public boolean setAccent(String preset)` and `public String getAccent()` (null-safe, fallback `"midnight"`).
-7. `app/src/main/java/com/agy/bridge/AndroidBridge.java`
-   - Expose low-privilege allow-listed `@JavascriptInterface public boolean setAccent(String preset)` and `@JavascriptInterface public String getAccent()` delegating to `themeBridge` (no shell, storage, or arbitrary color injection).
-8. `web/src/patches/accent_themes.js` (stay pure ES5, <=350 lines; currently 336 lines)
-   - Guard `window.__AG_ACCENT_THEMES__` unchanged; do NOT change `web/src.manifest` or `web/index.html`.
-   - Add `syncNativeAccent(preset)` calling `window.Android.setAccent(preset)` inside `try/catch`.
-   - Call `syncNativeAccent(valid)` inside `setPreset(id, persist)`.
-   - On init, if `lsGet(STORAGE_KEY)` is null/empty, check `window.Android.getAccent()` (if present) before defaulting to `'midnight'`.
-   - Rebuild `web/generated/patches/accent_themes.js` via harness.
+## Exact Files to Edit
+1. `web/src/patches/layout_harmony.js` (242L)
+   - Remove unused `--aero-harmony-*` declarations (lines 31-32).
+   - Remove duplicated `#aero-pill.aero-haptic-ack` / `#aero-scroll-fab.aero-haptic-ack` rules (lines 43-44); `haptics.js` owns `.aero-haptic-ack`.
+2. `web/src/patches/haptics.js` (166L)
+   - Keep `.aero-haptic-ack` specificity at `(1,2,1)` so `#aero-pill` and `#aero-scroll-fab` always show the pulse, and bind colors to `var(--aero-accent-border, ...)` / `var(--aero-accent-soft, ...)` so dark+light accent presets harmonize automatically.
+   - Wrap `init()` body and `window.__agHaptics` bootstrap in `try { ... } catch (_) {}`; keep `lastTriggerMs`/`lastStyle` updated only after a backend succeeds (or stays accurate via explicit boolean).
+3. `web/src/patches/chat_search.js` (311L)
+   - Append `,[data-aero-msg-actions]` to `EXCLUDE_SEL` (line 17) so `Copy`/`Quote` button labels are never matched or highlighted.
+   - Guard top-level `boot()`/DOM wiring in `try { ... } catch (_) {}`.
+4. `web/src/patches/reading_bar.js` (222L)
+   - In `onScroll(ev)` (lines 158-162), only call `scheduleEval(true)` when `target === activeEl` or `isValidChatScroller(target)`; ignore scrolls from excluded elements (`aside`, `pre`, modals) so they never falsely reveal the bar or reset the idle timer.
+   - Guard `init()` listener registration in `try { ... } catch (_) {}`.
+5. `web/src/patches/conn_hud.js` (230L)
+   - Store active `AbortController` (`activeCtrl`) in `fetchWithTimeout` and abort it cleanly when `checkNow()` or `offline` increments `probeSeq`.
+   - In `dismiss()` (line 208), if `state === 'recovering'`, reset `state = 'healthy'` after clearing `recoverTimer` so `getState()` never sticks on `'recovering'`.
+   - Guard `boot()` in `try { ... } catch (_) {}`.
+6. `web/src/patches/density_a11y.js` (298L)
+   - In `refreshA11y()` (line 191), only call `ensureStepsObserver(card)` when `document.visibilityState !== 'hidden'`.
+   - Scope line 129 `transition` rule away from `sidebar_polish.js` rows (or use `transition-property: padding-block` without clobbering `background-color`/`border-color`/`transform`/`opacity` transitions on `.aero-sb-item`).
+7. `web/src/patches/media_lightbox.js` (331L)
+   - Move `backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);` from closed base rule (line 23) onto `#aero-media-lightbox.ag-open` (line 24) to eliminate an idle Mali GPU blur layer.
+   - Change `el.parentElement` to `el.parentNode` (line 205) for safe nested `<svg>` traversal.
+8. `web/src/patches/aero_ui.js` (347L -> <=347L)
+   - On `visibilitychange === 'hidden'` (line 331), when clearing `hideTimer`, also remove toast visible class (`ag-show`) so an open `#aero-toast` never remains stuck after resuming.
+9. `web/src/patches/markdown_polish.js` (265L)
+   - Keep `tabindex="0"` on `.aero-md-table-wrap` only when `el.scrollWidth > el.clientWidth + 2` (checked only during rAF-batched `syncTables` when visible) to avoid redundant keyboard tab stops on narrow tables.
+10. Rebuild corresponding `web/generated/patches/*.js` via `python3 tools/agarmor_harness.py check` (do NOT hand-edit `web/main.js`, `web/index.html`, `web/src.manifest`, or any `do_not_touch` file).
 
-## Guards, Theme Parity & Non-Goals
-- Pure ES5 in JS; zero new `setInterval`, `MutationObserver`, `innerHTML`, or layout reads.
-- Dark bars stay luminance < 0.01 (crisp light icons); light bars stay luminance > 0.92 (crisp dark icons).
-- Do NOT touch `tools/agarmor_harness.py`, `oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`, `MainActivity.java`, or `ThemeRefresher.java`.
-- NEVER run `pm install`.
+## Guards, Error Boundaries & Startup Order
+- Preserve every existing `window.__AG_*__` / `window.__AERO_UI_INSTALLED__` idempotency guard and public API handle (`__agHaptics`, `__agChatSearch`, `__agReadingBar`, `__agConnHud`, `__agDensityA11y`, `__agMediaLightbox`, `__agLayoutHarmony`, `__agMarkdownPolish`).
+- Confirm load order in `web/index.html` and `web/src.manifest`: `web_optimizations.js` -> `touch_model_menu.js` -> `theme_sync.js` -> all 20 Aero patches -> `bridge.core.js` -> `prism_bundle.js (defer)` -> `main.js (defer)`.
+- Wrap any unguarded top-level init/observer setup inside `try { ... } catch (_) {}`; keep all event listeners `{ passive: true }` where no `preventDefault()` is required.
+- Pure ES5 only (no `const`/`let`, arrow functions, classes, template literals, `for..of`, `?.`, `??`), LF endings with trailing newline, every edited file <= 350 lines.
+
+## Dark + Light & Accent Styling
+- Dark (`html:not(.light)`, `html.dark`): preserve frosted midnight palette (`#0b1020`, `rgba(147,183,255,0.22)`), bind `.aero-haptic-ack` pulse to `var(--aero-accent, #7da6ff)` / `var(--aero-accent-soft, rgba(125,166,255,0.24))`.
+- Light (`html.light`): preserve daylight glass contrast with `var(--aero-accent, #0284c7)` / `var(--aero-accent-soft, rgba(2,132,199,0.18))`.
+- Transitions remain gated by `@media (prefers-reduced-motion: no-preference)` and disabled under `reduce`.
 
 ## Acceptance Checks
-1. `ThemeColors`, `ThemePrefs`, `ActivityPainter`, `ThemeController`, `ThemeManager`, `ThemeBridge`, `AndroidBridge` compile cleanly with no new warnings or unhandled exceptions.
-2. `AndroidBridge.setAccent` rejects invalid/arbitrary hex strings and returns `false`; valid presets (`midnight`/`emerald`/`amber`/`rose`, case-insensitive) persist in `agy_prefs` and repaint bars on the main thread without flashing.
-3. Cold launch (`applyToActivity`), resume (`ThemeRefresher.refresh`), and dark/light toggles (`setTheme`/`onVisualThemeChanged`) preserve the active accent bar tint and proper light/dark system icon flags.
-4. `web/src/patches/accent_themes.js` remains pure ES5, <=350 lines, trailing LF, matches `web/generated/patches/accent_themes.js` (modulo bundler newline).
-5. `python3 tools/agarmor_harness.py check` exits 0 with valid v2/v3 APK signature and `METRIC=100.0`.
+1. Zero edits to `do_not_touch` files (`tools/agarmor_harness.py`, `oauth/**`, `CoreLauncher/Supervisor/ServerService`, `armor/**`, `web/main.js`, `prd.json`) and zero `pm install` calls.
+2. Duplicate check confirms `--aero-harmony-` count == 0 in `layout_harmony.js`, `.aero-haptic-ack` CSS defined only in `haptics.js`, and `[data-aero-msg-actions]` present in `chat_search.js` `EXCLUDE_SEL`.
+3. Startup/ES5 check confirms all 20 flat patch files load strictly before `bridge.core.js`, remain pure ES5, balanced delimiters, LF endings, <= 350 lines each, and zero `setInterval(` calls.
+4. `python3 tools/agarmor_harness.py check` exits `0` with all 27 web bundles valid, signed APK verified on disk, and `METRIC=100.0`.

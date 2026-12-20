@@ -160,7 +160,7 @@
       "id": "UX-23",
       "priority": 23,
       "title": "Cross-Patch Deduplication, Error Boundary & Startup Order Audit",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Audit all patches in web/src/patches/ and web/index.html to eliminate any duplicate selectors, tighten error boundaries, verify smooth dark/light/accent transitions across every component, and ensure zero console errors."
     },
     {

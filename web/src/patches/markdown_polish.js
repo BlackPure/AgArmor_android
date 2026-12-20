@@ -134,30 +134,46 @@
   function markTableContainer(el) {
     if (!el.classList.contains(TABLE_CLASS)) el.classList.add(TABLE_CLASS);
     if (el.getAttribute(TABLE_ATTR) !== '1') el.setAttribute(TABLE_ATTR, '1');
-    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
   }
 
   function unmarkTableContainer(el) {
     if (el.classList.contains(TABLE_CLASS)) el.classList.remove(TABLE_CLASS);
     if (el.hasAttribute(TABLE_ATTR)) el.removeAttribute(TABLE_ATTR);
+    if (el.getAttribute('tabindex') === '0') el.removeAttribute('tabindex');
   }
 
   function syncTables(root) {
     var tables = root.querySelectorAll(SCOPE_SEL + ' table');
-    var count = 0;
-    for (var i = 0; i < tables.length; i++) {
-      var tbl = tables[i];
+    var containers = [];
+    var i, tbl, parent, target;
+    for (i = 0; i < tables.length; i++) {
+      tbl = tables[i];
       if (isExcluded(tbl)) continue;
-      var parent = tbl.parentElement;
+      parent = tbl.parentElement;
       if (isDedicatedTableParent(parent, tbl)) {
         markTableContainer(parent);
         unmarkTableContainer(tbl);
+        target = parent;
       } else {
         markTableContainer(tbl);
+        target = tbl;
       }
-      count++;
+      containers.push(target);
     }
-    return count;
+    var scrollable = [];
+    for (i = 0; i < containers.length; i++) {
+      target = containers[i];
+      scrollable.push(target.scrollWidth > target.clientWidth + 2);
+    }
+    for (i = 0; i < containers.length; i++) {
+      target = containers[i];
+      if (scrollable[i]) {
+        if (target.getAttribute('tabindex') !== '0') target.setAttribute('tabindex', '0');
+      } else if (target.getAttribute('tabindex') === '0') {
+        target.removeAttribute('tabindex');
+      }
+    }
+    return containers.length;
   }
 
   function syncCallouts(root) {
@@ -248,14 +264,17 @@
     refresh();
   }
 
-  injectStyles();
-  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
-  window.addEventListener('popstate', refresh, { passive: true });
-  if (document.readyState === 'loading' || !document.body) {
-    document.addEventListener('DOMContentLoaded', refresh, { once: true, passive: true });
-  } else {
-    refresh();
-  }
+  try {
+    injectStyles();
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+    window.addEventListener('popstate', refresh, { passive: true });
+    window.addEventListener('resize', refresh, { passive: true });
+    if (document.readyState === 'loading' || !document.body) {
+      document.addEventListener('DOMContentLoaded', refresh, { once: true, passive: true });
+    } else {
+      refresh();
+    }
+  } catch (_) {}
 
   window.__agMarkdownPolish = {
     installed: true,

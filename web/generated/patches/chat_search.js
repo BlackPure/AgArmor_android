@@ -14,7 +14,7 @@
   var HIT_CLASS = 'aero-search-hit', ACTIVE_CLASS = 'ag-active';
   var DEBOUNCE_MS = 140, MIN_LEN = 2, MAX_HITS = 250;
   var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, INPUT: 1, TEXTAREA: 1, SELECT: 1 };
-  var EXCLUDE_SEL = 'aside,[data-sidebar],script,style,noscript,input,textarea,select,[contenteditable],[id^="aero-"],[data-aero-code-bar],[data-aero-code-expand],.monaco-editor,.xterm,.aero-search-hit';
+  var EXCLUDE_SEL = 'aside,[data-sidebar],script,style,noscript,input,textarea,select,[contenteditable],[id^="aero-"],[data-aero-code-bar],[data-aero-code-expand],.monaco-editor,.xterm,.aero-search-hit,[data-aero-msg-actions]';
   var EDITOR_SEL = '.monaco-editor,.xterm';
 
   var ui = null, openState = false, currentQuery = '', hits = [], activeIdx = -1;
@@ -292,16 +292,22 @@
     return { open: openState, query: currentQuery, total: hits.length, index: activeIdx, capped: capped };
   }
 
-  document.addEventListener('keydown', function (ev) {
-    if (!ev) return;
-    var key = ev.key || '';
-    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (key === 'f' || key === 'F' || ev.keyCode === 70)) {
-      var t = ev.target;
-      if (t && t.nodeType === 1 && t.closest && t.closest(EDITOR_SEL)) return;
-      ev.preventDefault(); openBar(); return;
-    }
-    if (openState && (key === 'Escape' || ev.keyCode === 27)) { ev.preventDefault(); closeBar(); }
-  });
+  function boot() {
+    try {
+      document.addEventListener('keydown', function (ev) {
+        if (!ev) return;
+        var key = ev.key || '';
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (key === 'f' || key === 'F' || ev.keyCode === 70)) {
+          var t = ev.target;
+          if (t && t.nodeType === 1 && t.closest && t.closest(EDITOR_SEL)) return;
+          ev.preventDefault(); openBar(); return;
+        }
+        if (openState && (key === 'Escape' || ev.keyCode === 27)) { ev.preventDefault(); closeBar(); }
+      });
+    } catch (_) {}
+  }
+
+  boot();
 
   window.__agChatSearch = {
     installed: true, open: openBar, close: closeBar, toggle: toggleBar,

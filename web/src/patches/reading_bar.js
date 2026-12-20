@@ -157,7 +157,11 @@
 
   function onScroll(ev) {
     var target = ev && ev.target;
-    if (target && target.nodeType === 1) candidateEl = target;
+    if (!target || target.nodeType !== 1) return;
+    if (target !== activeEl) {
+      if (!isValidChatScroller(target)) return;
+      candidateEl = target;
+    }
     scheduleEval(true);
   }
 
@@ -197,19 +201,25 @@
     return currentProgress;
   }
 
-  injectStyles();
-  if (document.readyState === 'loading' || !document.body) {
-    document.addEventListener('DOMContentLoaded', mountDom, { once: true, passive: true });
-  } else {
-    mountDom();
+  function init() {
+    try {
+      injectStyles();
+      if (document.readyState === 'loading' || !document.body) {
+        document.addEventListener('DOMContentLoaded', mountDom, { once: true, passive: true });
+      } else {
+        mountDom();
+      }
+      document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      window.addEventListener('resize', onViewportChange, { passive: true });
+      window.addEventListener('popstate', onViewportChange, { passive: true });
+      document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+      if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
+      }
+    } catch (_) {}
   }
-  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-  window.addEventListener('resize', onViewportChange, { passive: true });
-  window.addEventListener('popstate', onViewportChange, { passive: true });
-  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
-  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
-    window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
-  }
+
+  init();
 
   window.__agReadingBar = {
     installed: true,

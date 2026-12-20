@@ -126,7 +126,7 @@
       'html.light #aero-steps-title,html.light .ag-step-txt,html.light .ag-step-item.st-in_progress .ag-step-txt{color:#0f172a;}',
       'html.light #aero-steps-head .ag-sbtn,html.light .ag-step-item.st-done .ag-step-txt{color:#475569;}',
       'html #aero-pill:focus-visible,html #aero-steps-head .ag-sbtn:focus-visible,html:not(.light) :is(aside,[data-sidebar]) :is(a,button):focus-visible,html.dark :is(aside,[data-sidebar]) :is(a,button):focus-visible,html.light :is(aside,[data-sidebar]) :is(a,button):focus-visible{outline:2px solid var(--aero-a11y-focus);outline-offset:2px;box-shadow:0 0 0 3px var(--aero-a11y-ring);}',
-      '@media (prefers-reduced-motion:no-preference){' + D + ' :is(' + ROWS + ',blockquote),' + D + ' :is(aside,[data-sidebar]) :is(a,button){transition:padding-block 140ms ease;}}',
+      '@media (prefers-reduced-motion:no-preference){' + D + ' :is(' + ROWS + ',blockquote),' + D + ' :is(aside,[data-sidebar]) :is(a,button):not([data-aero-sb-item]):not(.aero-sb-item){transition:padding-block 140ms ease;}}',
       '@media (prefers-reduced-motion:reduce){' + D + ' :is(' + ROWS + ',blockquote),' + D + ' :is(aside,[data-sidebar]) :is(a,button),#aero-pill,#aero-steps-head .ag-sbtn{transition:none!important;}}'
     ].join('\n');
   }
@@ -188,7 +188,7 @@
       setAttr(card, 'role', 'region');
       setAttr(card, 'aria-labelledby', 'aero-steps-title');
       syncStepsButtons(card);
-      ensureStepsObserver(card);
+      if (document.visibilityState !== 'hidden') ensureStepsObserver(card);
     }
 
     var dot = document.getElementById('aero-steps-dot');
@@ -277,15 +277,17 @@
     }
   }
 
-  hydrateRootTokens();
-  injectStyles();
-  window.addEventListener('storage', onStorage, { passive: true });
-  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
-  if (document.readyState === 'loading' || !document.body) {
-    document.addEventListener('DOMContentLoaded', onReady, { once: true, passive: true });
-  } else {
-    onReady();
-  }
+  try {
+    hydrateRootTokens();
+    injectStyles();
+    window.addEventListener('storage', onStorage, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+    if (document.readyState === 'loading' || !document.body) {
+      document.addEventListener('DOMContentLoaded', onReady, { once: true, passive: true });
+    } else {
+      onReady();
+    }
+  } catch (_) {}
 
   window.__agDensityA11y = {
     installed: true,
