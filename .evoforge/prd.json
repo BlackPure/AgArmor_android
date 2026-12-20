@@ -41,7 +41,7 @@
       "id": "UX-06",
       "priority": 6,
       "title": "Mobile Composer Ergonomics (composer_polish.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/composer_polish.js (guard __AG_COMPOSER_POLISH__) adding safe-area-aware composer elevation, subtle focus aura, and smart long-prompt helper polish without blocking Lexical/textarea input."
     },
     {

@@ -77,3 +77,6 @@ src/patches/haptics.js
 
 bundle iife patches/control_sheet.js
 src/patches/control_sheet.js
+
+bundle iife patches/composer_polish.js
+src/patches/composer_polish.js

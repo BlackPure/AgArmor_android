@@ -1,51 +1,45 @@
-# UX-05 Spec — Frosted Aero Control Sheet (`control_sheet.js`)
+# UX-06 — Mobile Composer Ergonomics (composer_polish.js)
 
 ## Goal
-Upgrade the `#aero-pill` tap from a transient `#aero-toast` into a thumb-friendly frosted bottom sheet showing live `/__agarmor_status` telemetry and persisted UX toggles (theme, density, font scale, desktop mode, swipe nav, haptics) in pure ES5 with zero polling overhead.
+Deliver a pure ES5, non-invasive mobile composer polish layer that adds safe-area-aware elevation, a crisp focus aura, keyboard-open breathing room, and a smart non-destructive long-prompt helper without blocking or mutating Lexical or `<textarea>` input.
 
 ## Files to Create / Edit
-- **Create:** `web/src/patches/control_sheet.js` (pure ES5 IIFE, `<340` lines, trailing LF).
-- **Edit:** `web/src/patches/swipe_nav.js` (minimal hook: read/write `localStorage` key `aero_swipe_enabled`, short-circuit `touchstart`/`touchmove` when disabled, add `#aero-sheet-overlay` to `isBlockedTarget`, expose `isEnabled()` / `setEnabled(bool)` on `window.__agSwipeNav`).
-- **Edit:** `web/src.manifest` (append `bundle iife patches/control_sheet.js` + `src/patches/control_sheet.js` immediately after `patches/haptics.js`).
-- **Edit:** `web/index.html` (add `<script src="./generated/patches/control_sheet.js"></script>` after `./generated/patches/haptics.js` and strictly before `./generated/bridge.core.js`).
-- **Do NOT touch:** `aero_ui.js`, `tools/agarmor_harness.py`, `tools/*.jar|*.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`, `.evoforge/prd.json`. Never run `pm install`.
+1. **Create** `web/src/patches/composer_polish.js` (pure ES5 IIFE, target 200-270 lines, hard cap <350 lines, trailing LF).
+2. **Edit** `web/src.manifest` — add bundle immediately after `patches/control_sheet.js`:
+   ```
+   bundle iife patches/composer_polish.js
+   src/patches/composer_polish.js
+   ```
+3. **Edit** `web/index.html` — add `<script src="./generated/patches/composer_polish.js"></script>` immediately after `./generated/patches/control_sheet.js` and strictly before `./generated/bridge.core.js`.
+4. **Do NOT touch**: `tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`, `web/src/patches/aero_ui.js`, `.evoforge/prd.json`. Never run `pm install`.
 
-## Guards & Public API
-- Idempotency guard: `if (window.__AG_CONTROL_SHEET__) return; window.__AG_CONTROL_SHEET__ = true;`
-- Single DOM/style guards: `<style id="aero-control-sheet-style">` and `<div id="aero-sheet-overlay">`.
-- Expose `window.__agControlSheet = { installed, open, close, toggle, isOpen, refreshStatus, getPrefs }`.
-- Zero `const`/`let`/`class`/arrows/template literals/`async`/`for-of`/optional chaining (pure ES5).
-- Zero `setInterval`, zero fetch overrides; fetch `/__agarmor_status` (`cache: 'no-store'`) only on sheet open or Refresh tap.
+## Guards & Runtime Contract
+- Idempotency guard: `if (window.__AG_COMPOSER_POLISH__) return; window.__AG_COMPOSER_POLISH__ = true;`
+- Single style guard: `#aero-composer-polish-style`; single helper bar id: `#aero-composer-meta` (inserted only when missing, never reparenting editor or composer nodes).
+- Public handle: `window.__agComposerPolish = { installed: true, isFocused: fn, isExpanded: fn, setExpanded: fn, refresh: fn }`.
+- Zero input interference: NEVER call `preventDefault`/`stopPropagation` on `keydown`, `beforeinput`, `input`, `composition*`, `paste`, or `focus` inside `[data-lexical-editor]`, `textarea`, or `contenteditable`; NEVER mutate editor `textContent`/`value`/`innerHTML`.
+- Composer discovery (fallback chain): `.surface-composer-card`, `.surface-composer`, ancestor of `[data-lexical-editor]` / `footer textarea` / `form textarea`. Exclude `#aero-sheet-overlay`, `#aero-steps-card`, `[role="dialog"]`, `aside`, `[data-sidebar]`.
+- Performance & listeners: all `focusin`/`focusout`/`input`/`resize`/`visualViewport` listeners use `{ passive: true }`; rAF-batch DOM state reads (zero `setInterval`, zero polling, zero `fetch` overrides). Toggle `.aero-composer-kb` when `visualViewport.height` shrinks >140px relative to `window.innerHeight` (reusing `--agy-vvh` from `viewport.js` when set).
+- No `backdrop-filter`, `translateZ`, or `will-change` on inputs, textareas, `[data-lexical-editor]`, or scrolling children.
 
-## Pill Intercept & Dismissal UX
-- Register a capture-phase `click` listener on `document` matching `#aero-pill` (`closest('#aero-pill')`): call `preventDefault()` + `stopImmediatePropagation()` before `aero_ui.js`'s bubble listener, remove `.show` from `#aero-toast`, trigger `window.__agHaptics.trigger('tick')` if present, and toggle the sheet.
-- Dismiss via backdrop tap, Close button, `Escape` key, or downward pointer drag on sheet handle (`dy > 72px`, passive where possible). Set `aria-expanded` on `#aero-pill` in sync with open state.
-- Apply persisted `aero_density` and `aero_font_scale` immediately on load so preferences survive reloads without opening the sheet.
-
-## Live Status Section (`/__agarmor_status`)
-- Render compact 2-column stat chips populated safely via `textContent` (never raw HTML interpolation): Core (`coreVersion` / `port`), Apex (`plugins`), Shaped / Reframed (`shaped` / `reframed`), Steps / Hooks (`stepsStripped` / `hooksHandled`), optional `upstreamIp`, and up to 5 sanitized `recentRpc` lines in a scrollable mono box.
-- Provide a manual `Refresh` button with subtle loading state and clean offline fallback (`Status unavailable`).
-
-## Controls & Persistence
-- **Theme:** Segmented `Dark` / `Light` toggle. Updates `html.light` / `html.dark`, persists `aero_theme_mode`, calls `window.Android.setThemeByUser(mode)` (fallback `setTheme`), and calls `window.__agThemeSync.sync()` when available.
-- **Density (`aero_density`):** Segmented `Cozy` (default) / `Compact`; applies `aero-density-cozy` or `aero-density-compact` on `document.documentElement` (ready for UX-10 CSS scaling).
-- **Font Scale (`aero_font_scale`):** 4-step segmented `90%` / `100%` / `110%` / `120%` (clamped `[0.85, 1.25]`); sets `--aero-font-scale` on `document.documentElement`.
-- **Desktop Mode:** Toggle reading/calling `window.Android.isDesktopMode()` / `window.Android.setDesktopMode(bool)`; gracefully disabled with `Bridge N/A` label when running outside Android bridge.
-- **Swipe Nav (`aero_swipe_enabled`):** Toggle wired to `window.__agSwipeNav.setEnabled(bool)` (default `true`).
-- **Haptics (`aero_haptics_enabled`):** Toggle wired to `window.__agHaptics.setEnabled(bool)` (default `true`; plays `light` pulse when toggled ON).
-
-## Dark & Light Styling, Layering & A11y
-- Overlay `z-index: 2147483000` (above `#aero-steps-card` at `2147482998`, `#aero-toast` at `2147482995`, `#aero-pill` at `2147482990`).
-- Bottom sheet: `max-width: 480px`, centered, `border-radius: 22px 22px 0 0`, `max-height: 82vh` (with `82dvh` override), `overflow-y: auto`, `padding-bottom: max(18px, env(safe-area-inset-bottom))`, `Comfortaa` UI font + `var(--font-mono)` for RPC/version values.
-- **Dark (`html:not(.light), html.dark`):** Scrim `rgba(4,8,20,.56)`; sheet `rgba(13,20,40,.93)` with `backdrop-filter: blur(18px) saturate(145%)` on sheet container only; border `1px solid rgba(147,183,255,.26)`; cards `rgba(147,183,255,.07)`; text `#edf3ff` / muted `#8fa6cf`; active pill `rgba(125,166,255,.26)` with `#cfe0ff` border.
-- **Light (`html.light`):** Scrim `rgba(15,23,42,.28)`; sheet `rgba(255,255,255,.95)`; border `1px solid rgba(15,23,42,.14)`; cards `rgba(15,23,42,.04)`; text `#0f172a` / muted `#475569`; active pill `rgba(2,132,199,.14)` with `#0284c7` border.
-- **GPU & Motion:** No `backdrop-filter`, `translateZ`, or `will-change` on inner rows; transform/opacity open transition disabled inside `@media (prefers-reduced-motion: reduce)`.
-- **Touch & A11y:** All buttons/toggles `min-height: 40px`, `touch-action: manipulation`, `role="dialog"`, `aria-modal="true"`, `aria-labelledby="aero-sheet-title"`, `aria-pressed` on toggles/segments, clear `:focus-visible` outlines.
+## Features & Visual Design (Dark + Light)
+- **Safe-area & elevation**: refine `.surface-composer` outer bottom clearance using `max(8px, env(safe-area-inset-bottom))`, relaxing extra bottom padding while `.aero-composer-kb` is active so the soft keyboard doesn't waste vertical space. Set `touch-action: manipulation` on composer action buttons (min 36px hit feel via padding only where safe, no forced clipping).
+- **Focus aura (`.aero-composer-focused` via `focusin`/`focusout` + `:focus-within`)**:
+  - Dark (`html:not(.light)` / `html.dark`): subtle multi-tone hairline border `rgba(125,166,255,0.52)` with soft outer halo `0 0 0 2px rgba(125,166,255,0.18), 0 10px 28px rgba(4,8,20,0.48)` and inner top gleam `inset 0 1px 0 rgba(255,255,255,0.16)` (keep `#0b1020`/`rgba(15,23,44,0.84)` frosted midnight parity).
+  - Light (`html.light`): crisp daylight border `rgba(2,132,199,0.48)` with `0 0 0 2px rgba(2,132,199,0.15), 0 6px 20px rgba(15,23,42,0.10)` and white-glass surface `rgba(255,255,255,0.92)`.
+- **Smart long-prompt helper (`#aero-composer-meta`)**:
+  - Hidden (`display:none` / `aria-hidden="true"`) until draft text length >= 280 chars or >= 6 lines.
+  - Displays `textContent`-only compact counter (e.g. `412 chars · 9 lines`) in `var(--font-mono)` alongside a thumb-friendly `Expand` / `Compact` button (`aria-pressed`, `min-height: 28px`, `touch-action: manipulation`) toggling `.aero-composer-expanded` on the composer wrapper to lift max-height to `min(48vh, 48dvh)` for comfortable editing of long prompts.
+  - Optional `Copy` mini-button (Clipboard API + offscreen textarea fallback, `Copied` 1400ms reset, optional `window.__agHaptics.trigger('light')`) — strictly read-only against the draft text.
+  - Dark pill: `rgba(15,23,44,0.90)` bg, `rgba(147,183,255,0.24)` border, `#dce8ff` text, `#7da6ff` active accent.
+  - Light pill: `rgba(255,255,255,0.94)` bg, `rgba(15,23,42,0.12)` border, `#0f172a` text, `#0284c7` active accent.
+  - Z-index stays below `scroll_fab` (`2147482980`) and well below Aero chrome (`2147482990+`); place inside or just above the composer flow so it never covers messages or the send button.
+- **Accessibility & Motion**: `aria-live="polite"` on counter changes only (debounced 250ms), `aria-label` on buttons, `:focus-visible` ring matching dark `#7da6ff` / light `#0284c7`, smooth `160ms cubic-bezier(.22,1,.36,1)` transitions gated behind `@media (prefers-reduced-motion: no-preference)` with `transition: none!important` under `reduce`.
 
 ## Acceptance Checks
-1. `web/src/patches/control_sheet.js` is `<340` lines, pure ES5, has `window.__AG_CONTROL_SHEET__` guard, single `#aero-control-sheet-style`, single `#aero-sheet-overlay`, and exposes `window.__agControlSheet`.
-2. `web/src/patches/swipe_nav.js` cleanly gates gestures via `aero_swipe_enabled`, excludes `#aero-sheet-overlay`, and exposes `isEnabled`/`setEnabled` without changing existing swipe thresholds/physics.
-3. Registered in `web/src.manifest` and `web/index.html` after `haptics.js` and strictly before `bridge.core.js`; generated bundle matches source.
-4. No `setInterval`, no fetch override, no `innerHTML` with untrusted `/__agarmor_status` fields, full dark (`html:not(.light)`/`html.dark`) + light (`html.light`) + `prefers-reduced-motion` CSS coverage.
-5. `git status` shows only `web/src/patches/control_sheet.js`, `web/src/patches/swipe_nav.js`, `web/src.manifest`, `web/index.html`, and regenerated `web/generated/**` (plus `.evoforge/current_spec.md`); zero `do_not_touch` edits and zero `pm install`.
-6. `python3 tools/agarmor_harness.py check` exits `0` with all web bundles valid, APK v2/v3 verified, and `METRIC` strictly higher than `76.0`.
+1. `web/src/patches/composer_polish.js` is pure ES5 (no `let`/`const`/arrows/template-literals/`async`/`class`/`for-of`), <350 lines, trailing LF, guarded by `window.__AG_COMPOSER_POLISH__` and single `#aero-composer-polish-style`.
+2. Registered in `web/src.manifest` and `web/index.html` after `control_sheet.js` and strictly before `bridge.core.js`; generated bundle matches source.
+3. Zero `preventDefault`/value-mutation on Lexical or `<textarea>` input; zero `setInterval`/`fetch` overrides; zero `backdrop-filter`/`translateZ`/`will-change` on inputs.
+4. Full dark (`html:not(.light)` / `html.dark`), light (`html.light`), `:focus-visible`, and `prefers-reduced-motion` rules present; helper bar hidden below threshold and renders text strictly via `textContent`.
+5. `git status` shows only expected files (no `do_not_touch` edits, no `prd.json` edits, no `pm install`).
+6. `python3 tools/agarmor_harness.py check` exits 0 with all web bundles valid, APK v2/v3 verified, and `METRIC` >= previous round (`84.0`).
