@@ -80,3 +80,6 @@ src/patches/control_sheet.js
 
 bundle iife patches/composer_polish.js
 src/patches/composer_polish.js
+
+bundle iife patches/quick_chips.js
+src/patches/quick_chips.js

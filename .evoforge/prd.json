@@ -48,7 +48,7 @@
       "id": "UX-07",
       "priority": 7,
       "title": "Quick Starter Prompt Chips (quick_chips.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/quick_chips.js (guard __AG_QUICK_CHIPS__, id aero-quick-chips) rendering collapsible horizontal frosted action chips on empty/home views for one-tap prompt insertion."
     },
     {
