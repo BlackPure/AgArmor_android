@@ -13,6 +13,7 @@
   window.__AG_SWIPE_NAV__ = true;
 
   var STORAGE_KEY = 'aero_swipe_last_conv';
+  var ENABLED_KEY = 'aero_swipe_enabled';
   var CONV_RE = /^\/c\/[^/?#]+/;
   var LOCK_DIST = 14;
   var TRIGGER_DIST = 68;
@@ -26,6 +27,33 @@
     var stored = sessionStorage.getItem(STORAGE_KEY) || '';
     if (CONV_RE.test(stored)) lastConv = stored;
   } catch (_) {}
+
+  function readSwipeEnabled() {
+    try {
+      var raw = window.localStorage && window.localStorage.getItem(ENABLED_KEY);
+      if (raw === '0' || raw === 'false') return false;
+      if (raw === '1' || raw === 'true') return true;
+    } catch (_) {}
+    return true;
+  }
+
+  var swipeEnabled = readSwipeEnabled();
+
+  function isEnabled() {
+    return swipeEnabled;
+  }
+
+  function setEnabled(flag) {
+    swipeEnabled = !!flag;
+    try {
+      if (window.localStorage) window.localStorage.setItem(ENABLED_KEY, swipeEnabled ? 'true' : 'false');
+    } catch (_) {}
+    if (!swipeEnabled) {
+      track = null;
+      hidePill();
+    }
+    return swipeEnabled;
+  }
 
   function recordCurrentIfConv() {
     var p = (window.location.pathname || '') + (window.location.search || '');
@@ -96,7 +124,7 @@
 
   function isBlockedTarget(target) {
     if (!target || !(target instanceof Element)) return true;
-    if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, [data-no-swipe], .monaco-editor, .xterm')) {
+    if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-sheet-overlay, [data-no-swipe], .monaco-editor, .xterm')) {
       return true;
     }
     try {
@@ -217,6 +245,7 @@
   var track = null;
 
   document.addEventListener('touchstart', function (e) {
+    if (!swipeEnabled) { track = null; return; }
     if (!e.touches || e.touches.length !== 1) { track = null; hidePill(); return; }
     var t = e.touches[0];
     if (isBlockedTarget(e.target)) { track = null; return; }
@@ -237,7 +266,7 @@
   }, { passive: true, capture: true });
 
   document.addEventListener('touchmove', function (e) {
-    if (!track || track.aborted) return;
+    if (!swipeEnabled || !track || track.aborted) return;
     if (!e.touches || e.touches.length !== 1) { track.aborted = true; hidePill(); return; }
     var t = null;
     for (var i = 0; i < e.touches.length; i++) {
@@ -306,7 +335,9 @@
 
   window.__agSwipeNav = {
     installed: true,
-    getLastConversation: function () { return lastConv; }
+    getLastConversation: function () { return lastConv; },
+    isEnabled: isEnabled,
+    setEnabled: setEnabled
   };
 })();
 

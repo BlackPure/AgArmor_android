@@ -1,50 +1,51 @@
-# UX-04 — Native Android Haptic Bridge + Web Haptics (`haptics.js`)
+# UX-05 Spec — Frosted Aero Control Sheet (`control_sheet.js`)
 
 ## Goal
-Add a rate-limited, low-privilege native haptic feedback method to `AndroidBridge.java` and a pure-ES5 `web/src/patches/haptics.js` module exposing `window.__agHaptics` (already called by `code_ux.js` and `scroll_fab.js`). Wire crisp tactile ticks and subtle dark/light press-pulse styling into copy, FAB, swipe-threshold, and key Aero/UI taps with zero layout thrash or `do_not_touch` edits.
+Upgrade the `#aero-pill` tap from a transient `#aero-toast` into a thumb-friendly frosted bottom sheet showing live `/__agarmor_status` telemetry and persisted UX toggles (theme, density, font scale, desktop mode, swipe nav, haptics) in pure ES5 with zero polling overhead.
 
-## Exact Files to Edit / Create
-1. **Edit** `app/src/main/AndroidManifest.xml`
-   - Add `<uses-permission android:name="android.permission.VIBRATE" />` beside existing `<uses-permission>` entries.
-2. **Edit** `app/src/main/java/com/agy/bridge/AndroidBridge.java`
-   - Keep `final` fields / existing tokens intact; store `private final Context appContext;` and `private volatile long lastHapticMs = 0L;`.
-   - Add `@JavascriptInterface public void haptic(String style)` (low-privilege, safe for embedded frames — no shell/data leak, strictly rate-limited and allow-listed).
-   - Normalize `style` (`trim().toLowerCase(Locale.US)`): allow only `"tick"`, `"light"`, `"medium"`, `"success"`, `"error"` (fallback `"light"` on null/unknown).
-   - Enforce `45ms` cooldown via `SystemClock.uptimeMillis()` before firing.
-   - Dispatch on `MainActivity` UI thread when available (`View.performHapticFeedback` with `CLOCK_TICK` for `tick`, `KEYBOARD_TAP`/`VIRTUAL_KEY` for `light`, `CONTEXT_CLICK` or `LONG_PRESS` for `medium`, `CONFIRM`/`REJECT` on API 30+ else `VibrationEffect`); fall back to `Vibrator` (`VibrationEffect.createOneShot` / `createWaveform` on API 26+, legacy `vibrate(ms)` below) guarded by `hasVibrator()` and `try/catch (Throwable)`.
-   - Pattern durations: `tick` 8ms (amp 80), `light` 14ms (amp 110), `medium` 24ms (amp 170), `success` waveform `[0,12,48,18]` (`[0,110,0,170]`), `error` waveform `[0,22,40,22,40,16]` (`[0,180,0,180,0,120]`).
-3. **Create** `web/src/patches/haptics.js` (pure ES5 IIFE, `<240` lines, trailing newline)
-   - Idempotency guard: `if (window.__AG_HAPTICS__) return; window.__AG_HAPTICS__ = true;`.
-   - Single style guard: `#aero-haptics-style` (injected once into `head || documentElement`).
-   - Storage key: `aero_haptics_enabled` in `localStorage` (default `true`; fail-safe `try/catch`).
-   - Public handle `window.__agHaptics`: `{ installed: true, trigger: trigger, setEnabled: setEnabled, isEnabled: isEnabled, getLastStyle: getLastStyle, test: trigger }`.
-   - `trigger(style)` checks `enabled`, enforces `45ms` JS throttle (`Date.now()`), normalizes style against allow-list, calls `window.Android.haptic(style)` (falling back to `window.AndroidBridge.haptic(style)`, then `navigator.vibrate(ms)` when bridge absent), never throws.
-   - Wire interactions with passive/non-blocking listeners:
-     - Existing callers (`code_ux.js` Copy, `scroll_fab.js` FAB) automatically activate via `window.__agHaptics.trigger('light')`.
-     - **Swipe threshold**: observe `#aero-swipe-pill` (via lightweight `MutationObserver` on `attributes: ['class']`, re-checked on `DOMContentLoaded`/body mutation once until attached) and fire `trigger('tick')` strictly on the transition from not-ready to `.ag-ready` (no edits to `swipe_nav.js` required here).
-     - **Key taps**: single capture-phase `{ passive: true }` `click` listener on `document` firing `tick` for `#aero-pill`, `#aero-steps-head`, `[role="tab"]`, `[role="menuitem"]`, `[data-aero-code-bar] button`, `[data-aero-code-expand]`, and `medium` for composer submit/send buttons; JS 45ms throttle prevents double-firing with direct callers.
-4. **Edit** `web/src.manifest`
-   - Register `bundle iife patches/haptics.js` -> `src/patches/haptics.js` immediately after `patches/scroll_fab.js`.
-5. **Edit** `web/index.html`
-   - Load `<script src="./generated/patches/haptics.js"></script>` immediately after `./generated/patches/scroll_fab.js` and strictly before `./generated/bridge.core.js`.
+## Files to Create / Edit
+- **Create:** `web/src/patches/control_sheet.js` (pure ES5 IIFE, `<340` lines, trailing LF).
+- **Edit:** `web/src/patches/swipe_nav.js` (minimal hook: read/write `localStorage` key `aero_swipe_enabled`, short-circuit `touchstart`/`touchmove` when disabled, add `#aero-sheet-overlay` to `isBlockedTarget`, expose `isEnabled()` / `setEnabled(bool)` on `window.__agSwipeNav`).
+- **Edit:** `web/src.manifest` (append `bundle iife patches/control_sheet.js` + `src/patches/control_sheet.js` immediately after `patches/haptics.js`).
+- **Edit:** `web/index.html` (add `<script src="./generated/patches/control_sheet.js"></script>` after `./generated/patches/haptics.js` and strictly before `./generated/bridge.core.js`).
+- **Do NOT touch:** `aero_ui.js`, `tools/agarmor_harness.py`, `tools/*.jar|*.keystore`, `app/src/main/java/com/agy/oauth/**`, `app/src/main/java/com/agy/core/CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`, `.evoforge/prd.json`. Never run `pm install`.
 
-## Dark & Light Mode Tactile Styling (`#aero-haptics-style`)
-- Brief opt-in class `.aero-haptic-ack` (toggled for `140ms` on direct Aero control taps, no forced reflow, zero `backdrop-filter`, zero `translateZ`, zero `will-change`):
-  - **Dark (`html:not(.light)`, `html.dark`)**: `box-shadow: 0 0 0 2px rgba(125,166,255,0.42), 0 0 12px rgba(174,154,255,0.22); transition: box-shadow 140ms ease-out;`
-  - **Light (`html.light`)**: `box-shadow: 0 0 0 2px rgba(2,132,199,0.34), 0 0 10px rgba(2,132,199,0.16); transition: box-shadow 140ms ease-out;`
-  - **Accessibility**: `@media (prefers-reduced-motion: reduce)` disables the box-shadow transition (`transition: none;`).
-  - Keep existing Aero `#aero-pill`, `#aero-toast`, `#aero-steps-card`, `#aero-scroll-fab`, and `#aero-swipe-pill` IDs/layout untouched.
+## Guards & Public API
+- Idempotency guard: `if (window.__AG_CONTROL_SHEET__) return; window.__AG_CONTROL_SHEET__ = true;`
+- Single DOM/style guards: `<style id="aero-control-sheet-style">` and `<div id="aero-sheet-overlay">`.
+- Expose `window.__agControlSheet = { installed, open, close, toggle, isOpen, refreshStatus, getPrefs }`.
+- Zero `const`/`let`/`class`/arrows/template literals/`async`/`for-of`/optional chaining (pure ES5).
+- Zero `setInterval`, zero fetch overrides; fetch `/__agarmor_status` (`cache: 'no-store'`) only on sheet open or Refresh tap.
 
-## Guards & Non-Goals
-- Pure ES5 only (`var`, `function`); zero `const`/`let`/`class`/arrows/template literals/`async`/`for-of`/optional chaining/nullish coalescing/`setInterval`/fetch overrides.
-- NEVER edit `do_not_touch` files (`tools/agarmor_harness.py`, `tools/*.jar`, `tools/debug.keystore`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`, `.evoforge/prd.json`).
-- NEVER run `pm install` or install APKs.
-- Keep `haptics.js` safe when `document.body` is null at script evaluation (`DOMContentLoaded` `{ once: true, passive: true }`).
+## Pill Intercept & Dismissal UX
+- Register a capture-phase `click` listener on `document` matching `#aero-pill` (`closest('#aero-pill')`): call `preventDefault()` + `stopImmediatePropagation()` before `aero_ui.js`'s bubble listener, remove `.show` from `#aero-toast`, trigger `window.__agHaptics.trigger('tick')` if present, and toggle the sheet.
+- Dismiss via backdrop tap, Close button, `Escape` key, or downward pointer drag on sheet handle (`dy > 72px`, passive where possible). Set `aria-expanded` on `#aero-pill` in sync with open state.
+- Apply persisted `aero_density` and `aero_font_scale` immediately on load so preferences survive reloads without opening the sheet.
+
+## Live Status Section (`/__agarmor_status`)
+- Render compact 2-column stat chips populated safely via `textContent` (never raw HTML interpolation): Core (`coreVersion` / `port`), Apex (`plugins`), Shaped / Reframed (`shaped` / `reframed`), Steps / Hooks (`stepsStripped` / `hooksHandled`), optional `upstreamIp`, and up to 5 sanitized `recentRpc` lines in a scrollable mono box.
+- Provide a manual `Refresh` button with subtle loading state and clean offline fallback (`Status unavailable`).
+
+## Controls & Persistence
+- **Theme:** Segmented `Dark` / `Light` toggle. Updates `html.light` / `html.dark`, persists `aero_theme_mode`, calls `window.Android.setThemeByUser(mode)` (fallback `setTheme`), and calls `window.__agThemeSync.sync()` when available.
+- **Density (`aero_density`):** Segmented `Cozy` (default) / `Compact`; applies `aero-density-cozy` or `aero-density-compact` on `document.documentElement` (ready for UX-10 CSS scaling).
+- **Font Scale (`aero_font_scale`):** 4-step segmented `90%` / `100%` / `110%` / `120%` (clamped `[0.85, 1.25]`); sets `--aero-font-scale` on `document.documentElement`.
+- **Desktop Mode:** Toggle reading/calling `window.Android.isDesktopMode()` / `window.Android.setDesktopMode(bool)`; gracefully disabled with `Bridge N/A` label when running outside Android bridge.
+- **Swipe Nav (`aero_swipe_enabled`):** Toggle wired to `window.__agSwipeNav.setEnabled(bool)` (default `true`).
+- **Haptics (`aero_haptics_enabled`):** Toggle wired to `window.__agHaptics.setEnabled(bool)` (default `true`; plays `light` pulse when toggled ON).
+
+## Dark & Light Styling, Layering & A11y
+- Overlay `z-index: 2147483000` (above `#aero-steps-card` at `2147482998`, `#aero-toast` at `2147482995`, `#aero-pill` at `2147482990`).
+- Bottom sheet: `max-width: 480px`, centered, `border-radius: 22px 22px 0 0`, `max-height: 82vh` (with `82dvh` override), `overflow-y: auto`, `padding-bottom: max(18px, env(safe-area-inset-bottom))`, `Comfortaa` UI font + `var(--font-mono)` for RPC/version values.
+- **Dark (`html:not(.light), html.dark`):** Scrim `rgba(4,8,20,.56)`; sheet `rgba(13,20,40,.93)` with `backdrop-filter: blur(18px) saturate(145%)` on sheet container only; border `1px solid rgba(147,183,255,.26)`; cards `rgba(147,183,255,.07)`; text `#edf3ff` / muted `#8fa6cf`; active pill `rgba(125,166,255,.26)` with `#cfe0ff` border.
+- **Light (`html.light`):** Scrim `rgba(15,23,42,.28)`; sheet `rgba(255,255,255,.95)`; border `1px solid rgba(15,23,42,.14)`; cards `rgba(15,23,42,.04)`; text `#0f172a` / muted `#475569`; active pill `rgba(2,132,199,.14)` with `#0284c7` border.
+- **GPU & Motion:** No `backdrop-filter`, `translateZ`, or `will-change` on inner rows; transform/opacity open transition disabled inside `@media (prefers-reduced-motion: reduce)`.
+- **Touch & A11y:** All buttons/toggles `min-height: 40px`, `touch-action: manipulation`, `role="dialog"`, `aria-modal="true"`, `aria-labelledby="aero-sheet-title"`, `aria-pressed` on toggles/segments, clear `:focus-visible` outlines.
 
 ## Acceptance Checks
-1. `AndroidManifest.xml` declares `android.permission.VIBRATE` exactly once.
-2. `AndroidBridge.haptic(String)` compiles cleanly under Android API 28 target with `VibrationEffect` SDK_INT guard, allow-list, 45ms cooldown, and `try/catch` safety.
-3. `web/src/patches/haptics.js` exists, is `<240` lines, pure ES5, guarded by `window.__AG_HAPTICS__`, `#aero-haptics-style`, and exposes `window.__agHaptics.{installed,trigger,setEnabled,isEnabled,getLastStyle,test}`.
-4. `web/src.manifest` and `web/index.html` load `haptics.js` after `scroll_fab.js` and before `bridge.core.js`; `web/generated/patches/haptics.js` matches source.
-5. `git status` shows only expected EvoForge/web/AndroidManifest/AndroidBridge files (zero `do_not_touch` or `prd.json` edits).
-6. `python3 tools/agarmor_harness.py check` exits `0` with valid v2/v3 `apksigner verify`, all 13 web bundles valid, and `METRIC` strictly `>= 70.0`.
+1. `web/src/patches/control_sheet.js` is `<340` lines, pure ES5, has `window.__AG_CONTROL_SHEET__` guard, single `#aero-control-sheet-style`, single `#aero-sheet-overlay`, and exposes `window.__agControlSheet`.
+2. `web/src/patches/swipe_nav.js` cleanly gates gestures via `aero_swipe_enabled`, excludes `#aero-sheet-overlay`, and exposes `isEnabled`/`setEnabled` without changing existing swipe thresholds/physics.
+3. Registered in `web/src.manifest` and `web/index.html` after `haptics.js` and strictly before `bridge.core.js`; generated bundle matches source.
+4. No `setInterval`, no fetch override, no `innerHTML` with untrusted `/__agarmor_status` fields, full dark (`html:not(.light)`/`html.dark`) + light (`html.light`) + `prefers-reduced-motion` CSS coverage.
+5. `git status` shows only `web/src/patches/control_sheet.js`, `web/src/patches/swipe_nav.js`, `web/src.manifest`, `web/index.html`, and regenerated `web/generated/**` (plus `.evoforge/current_spec.md`); zero `do_not_touch` edits and zero `pm install`.
+6. `python3 tools/agarmor_harness.py check` exits `0` with all web bundles valid, APK v2/v3 verified, and `METRIC` strictly higher than `76.0`.

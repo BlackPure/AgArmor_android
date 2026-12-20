@@ -34,7 +34,7 @@
       "id": "UX-05",
       "priority": 5,
       "title": "Frosted Aero Control Sheet (control_sheet.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/control_sheet.js (guard __AG_CONTROL_SHEET__, id aero-sheet-overlay) upgrading the Aero pill tap into an interactive bottom-sheet with live /__agarmor_status stats, theme/density/font-scale/desktop-mode/swipe toggles persisted in localStorage."
     },
     {
