@@ -13,7 +13,7 @@
       "id": "UX-02",
       "priority": 2,
       "title": "Smart Code Block Toolbar (code_ux.js)",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Create web/src/patches/code_ux.js (guard __AG_CODE_UX__) enhancing <pre> code blocks via MutationObserver with language pill, one-tap Copy button with visual feedback, word-wrap toggle, and collapsible toggle for blocks >24 lines."
     },
     {

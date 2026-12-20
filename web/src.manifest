@@ -65,3 +65,6 @@ src/patches/swipe_nav.js
 
 bundle iife patches/visual_polish.js
 src/patches/visual_polish.js
+
+bundle iife patches/code_ux.js
+src/patches/code_ux.js
