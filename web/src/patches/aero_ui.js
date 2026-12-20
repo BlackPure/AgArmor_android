@@ -8,6 +8,8 @@ if (!window.__AERO_UI_INSTALLED__) {
 
   var STEPS_URL = '/__agarmor_steps';
   var STATUS_URL = '/__agarmor_status';
+  var hideTimer = null;
+  var resizeRaf = 0;
 
   function injectAeroStyles() {
     if (document.getElementById('aero-ui-style')) return;
@@ -110,7 +112,6 @@ if (!window.__AERO_UI_INSTALLED__) {
       pill.innerHTML = '<span class="aero-dot"></span><span>Aero</span>';
       var toast = document.createElement('div');
       toast.id = 'aero-toast';
-      var hideTimer = null;
       pill.addEventListener('click', function () {
         if (toast.classList.contains('show')) {
           toast.classList.remove('show');
@@ -193,7 +194,7 @@ if (!window.__AERO_UI_INSTALLED__) {
       head.addEventListener('pointerdown', function (e) {
         if (e.target === clearBtn || e.target === toggleBtn) return;
         var r = card.getBoundingClientRect();
-        drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+        drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, w: r.width || 248, h: r.height || 44, moved: false };
         try { head.setPointerCapture(e.pointerId); } catch (_) {}
       });
       head.addEventListener('pointermove', function (e) {
@@ -204,9 +205,8 @@ if (!window.__AERO_UI_INSTALLED__) {
         drag.moved = true;
         card.classList.add('ag-dragging');
         card.dataset.customPos = '1';
-        var r = card.getBoundingClientRect();
-        var left = Math.max(8, Math.min(drag.ox + dx, Math.max(8, window.innerWidth - (r.width || 248) - 8)));
-        var top = Math.max(12, Math.min(drag.oy + dy, Math.max(12, window.innerHeight - (r.height || 44) - 8)));
+        var left = Math.max(8, Math.min(drag.ox + dx, Math.max(8, window.innerWidth - drag.w - 8)));
+        var top = Math.max(12, Math.min(drag.oy + dy, Math.max(12, window.innerHeight - drag.h - 8)));
         card.style.left = Math.round(left) + 'px';
         card.style.top = Math.round(top) + 'px';
         card.style.right = 'auto';
@@ -244,7 +244,13 @@ if (!window.__AERO_UI_INSTALLED__) {
           clampCard(card);
         }
       } catch (_) {}
-      window.addEventListener('resize', function () { clampCard(card); });
+      window.addEventListener('resize', function () {
+        if (document.visibilityState === 'hidden' || resizeRaf) return;
+        resizeRaf = window.requestAnimationFrame(function () {
+          resizeRaf = 0;
+          clampCard(card);
+        });
+      }, { passive: true });
       startStepsPoll();
     }
   }
@@ -300,20 +306,41 @@ if (!window.__AERO_UI_INSTALLED__) {
       }
       c.classList.add('ag-show');
     };
+    var pollTimer = null;
+    var inFlight = false;
+    var schedulePoll = function () {
+      if (document.visibilityState === 'hidden' || pollTimer) return;
+      pollTimer = setTimeout(poll, 1100);
+    };
     var poll = function () {
-      if (document.visibilityState === 'hidden') return;
+      pollTimer = null;
+      if (document.visibilityState === 'hidden' || inFlight) return;
+      inFlight = true;
       fetch(STEPS_URL, { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) { if (d) render(d); })
-        .catch(function () {});
+        .catch(function () {})
+        .then(function () {
+          inFlight = false;
+          if (document.visibilityState !== 'hidden') schedulePoll();
+        });
     };
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        if (resizeRaf) { window.cancelAnimationFrame(resizeRaf); resizeRaf = 0; }
+      } else {
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+        poll();
+      }
+    }, { passive: true });
     poll();
-    setInterval(poll, 1100);
   }
 
   injectAeroStyles();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountUi);
+    document.addEventListener('DOMContentLoaded', mountUi, { once: true, passive: true });
   } else {
     mountUi();
   }

@@ -235,10 +235,27 @@
   }
 
   function runFrame() { rafId = 0; syncKeyboardState(); syncFocusState(); syncDraftState(false); }
-  function scheduleRefresh() { if (!rafId) rafId = window.requestAnimationFrame(runFrame); }
+  function scheduleRefresh() {
+    if (document.visibilityState === 'hidden') return;
+    if (!rafId) rafId = window.requestAnimationFrame(runFrame);
+  }
   function refresh() { if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; } syncKeyboardState(); syncFocusState(); syncDraftState(true); }
   function onFocusOrInput(ev) { var ed = findClosestEditor(ev && ev.target); if (ed) activeEditor = ed; scheduleRefresh(); }
   function onDocumentClick(ev) { if (activeComposer && ev && ev.target && activeComposer.contains(ev.target)) scheduleRefresh(); }
+  function onVisibilityChange() {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+      if (copyTimer) {
+        clearTimeout(copyTimer); copyTimer = null;
+        if (copyBtn) { copyBtn.removeAttribute('data-copied'); copyBtn.textContent = 'Copy'; copyBtn.setAttribute('aria-label', 'Copy draft'); }
+      }
+      if (activeEditor && !activeEditor.isConnected) activeEditor = null;
+      if (activeComposer && !activeComposer.isConnected) activeComposer = null;
+      return;
+    }
+    scheduleRefresh();
+  }
 
   function init() {
     injectStyles();
@@ -246,6 +263,7 @@
     document.addEventListener('focusout', scheduleRefresh, { passive: true });
     document.addEventListener('input', onFocusOrInput, { passive: true });
     document.addEventListener('click', onDocumentClick, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
     window.addEventListener('resize', scheduleRefresh, { passive: true });
     if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
       window.visualViewport.addEventListener('resize', scheduleRefresh, { passive: true });

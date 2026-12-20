@@ -18,7 +18,7 @@
   var LOCK_DIST = 14, TRIGGER_DIST = 68, HAPTIC_HYST = 10, FLICK_DIST = 42, FLICK_VEL = 0.55, RATIO = 1.55, WIDE_BP = 900;
   var TRAIL_W = 76, TRAIL_H = 220;
   var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-media-lightbox, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, #aero-chat-search, [data-aero-msg-actions], [data-no-swipe], .monaco-editor, .xterm';
-  var lastConv = '', lastTitle = '', track = null, hapticArmed = false, nodes = null;
+  var lastConv = '', lastTitle = '', track = null, hapticArmed = false, nodes = null, convTimer = null;
 
   function sanitizeTitle(raw) {
     if (!raw) return '';
@@ -50,7 +50,6 @@
     if (!swipeEnabled) cancelGesture();
     return swipeEnabled;
   }
-
   function triggerHaptic(style) {
     try { if (window.__agHaptics && typeof window.__agHaptics.trigger === 'function') window.__agHaptics.trigger(style); } catch (_) {}
   }
@@ -87,10 +86,15 @@
     } catch (_) {}
   }
 
-  recordCurrentIfConv();
+  function scheduleConvSync() {
+    if (convTimer) { clearTimeout(convTimer); convTimer = null; }
+    if (document.visibilityState !== 'hidden') convTimer = setTimeout(function () { convTimer = null; recordCurrentIfConv(); scheduleConvSync(); }, 1500);
+  }
+  recordCurrentIfConv(); scheduleConvSync();
   window.addEventListener('popstate', recordCurrentIfConv, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') recordCurrentIfConv(); }, { passive: true });
-  setInterval(recordCurrentIfConv, 1500);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { if (convTimer) { clearTimeout(convTimer); convTimer = null; } } else { recordCurrentIfConv(); scheduleConvSync(); }
+  }, { passive: true });
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -330,12 +334,7 @@
     }
   }
 
-  function cancelGesture() {
-    if (!track) return false;
-    track = null; hapticArmed = false; hidePill();
-    return true;
-  }
-
+  function cancelGesture() { if (!track) return false; track = null; hapticArmed = false; hidePill(); return true; }
   document.addEventListener('touchend', finishTouch, { passive: true, capture: true });
   document.addEventListener('touchcancel', cancelGesture, { passive: true, capture: true });
 

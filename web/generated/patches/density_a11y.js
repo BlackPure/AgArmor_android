@@ -220,11 +220,33 @@
 
   function flushA11y() {
     rafId = 0;
+    if (stepsObservedEl && !stepsObservedEl.isConnected) {
+      if (stepsObserver) { try { stepsObserver.disconnect(); } catch (_) {} }
+      stepsObservedEl = null;
+    }
     refreshA11y();
   }
 
   function scheduleA11y() {
+    if (document.visibilityState === 'hidden') return;
     if (!rafId) rafId = window.requestAnimationFrame(flushA11y);
+  }
+
+  function onVisibilityChange() {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      if (bodyObserver) { try { bodyObserver.disconnect(); } catch (_) {} }
+      if (stepsObserver) { try { stepsObserver.disconnect(); } catch (_) {} }
+      stepsObservedEl = null;
+      return;
+    }
+    if (bodyObserver && document.body) {
+      try { bodyObserver.observe(document.body, { childList: true, subtree: true }); } catch (_) {}
+    } else if (document.body) {
+      onReady();
+      return;
+    }
+    scheduleA11y();
   }
 
   function onStorage(ev) {
@@ -250,12 +272,15 @@
         }
       }
     });
-    bodyObserver.observe(document.body, { childList: true, subtree: true });
+    if (document.visibilityState !== 'hidden') {
+      bodyObserver.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   hydrateRootTokens();
   injectStyles();
   window.addEventListener('storage', onStorage, { passive: true });
+  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
   if (document.readyState === 'loading' || !document.body) {
     document.addEventListener('DOMContentLoaded', onReady, { once: true, passive: true });
   } else {

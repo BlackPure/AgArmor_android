@@ -125,7 +125,7 @@
       "id": "UX-18",
       "priority": 18,
       "title": "Mobile Frame-Budget, Idle Throttling & Memory Hygiene Audit",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Audit all timers/intervals/MutationObservers across web/src/patches/*.js so every background poll pauses cleanly on document.visibilityState==='hidden', uses rAF debouncing for scroll/DOM observers, and leaves zero detached listeners."
     }
   ]

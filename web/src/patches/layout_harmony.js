@@ -135,7 +135,8 @@
 
   function scheduleSync(force) {
     if (force) pendingForce = true;
-    if (!rafId) rafId = window.requestAnimationFrame(flushSync);
+    if (document.visibilityState === 'hidden' || rafId) return;
+    rafId = window.requestAnimationFrame(flushSync);
   }
 
   function syncOffsets() {
@@ -171,7 +172,7 @@
   }
 
   function startObserver() {
-    if (!document.body || observer || typeof window.MutationObserver !== 'function') return;
+    if (!document.body || observer || typeof window.MutationObserver !== 'function' || document.visibilityState === 'hidden') return;
     observer = new MutationObserver(function (mutations) {
       var relevant = false;
       for (var i = 0; i < mutations.length; i++) if (handleMutation(mutations[i])) relevant = true;
@@ -180,6 +181,39 @@
     try { observer.observe(document.body, { childList: true }); }
     catch (_) { observer = null; return; }
     for (var id in WATCH_IDS) if (Object.prototype.hasOwnProperty.call(WATCH_IDS, id)) watchNode(document.getElementById(id));
+  }
+
+  function pruneObserved() {
+    for (var k in observedEls) {
+      if (Object.prototype.hasOwnProperty.call(observedEls, k) && (!observedEls[k] || !observedEls[k].isConnected)) {
+        delete observedEls[k];
+      }
+    }
+  }
+
+  function onVisibilityChange() {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      if (observer) { try { observer.disconnect(); } catch (_) {} }
+      return;
+    }
+    pruneObserved();
+    if (!observer) {
+      startObserver();
+    } else if (document.body) {
+      try { observer.observe(document.body, { childList: true }); } catch (_) {}
+      for (var id in WATCH_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(WATCH_IDS, id)) continue;
+        var el = document.getElementById(id);
+        if (el) {
+          observedEls[id] = el;
+          try { observer.observe(el, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+        } else {
+          delete observedEls[id];
+        }
+      }
+    }
+    scheduleSync(true);
   }
 
   function onResize() { scheduleSync(true); }
@@ -191,6 +225,7 @@
   }
 
   injectStyles();
+  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
   if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
     window.visualViewport.addEventListener('resize', onResize, { passive: true });

@@ -203,8 +203,18 @@
 
   function scheduleEval(refreshBottom) {
     if (refreshBottom) needBottomUpdate = true;
-    if (rafId) return;
+    if (document.visibilityState === 'hidden' || rafId) return;
     rafId = window.requestAnimationFrame(evaluateFrame);
+  }
+
+  function onVisibilityChange() {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      if (activeEl && !activeEl.isConnected) activeEl = null;
+      if (candidateEl && !candidateEl.isConnected) candidateEl = null;
+      return;
+    }
+    scheduleEval(true);
   }
 
   function onScroll(ev) {
@@ -266,6 +276,7 @@
       mountFab();
     }
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
     window.addEventListener('resize', onViewportChange, { passive: true });
     window.addEventListener('popstate', onViewportChange, { passive: true });
     if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {

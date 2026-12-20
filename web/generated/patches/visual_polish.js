@@ -155,7 +155,8 @@
   }
 
   var pendingNodes = [];
-  var rafScheduled = false;
+  var rafId = 0;
+  var observer = null;
 
   function tagNode(node) {
     if (!node || node.nodeType !== 1) return;
@@ -172,7 +173,8 @@
   }
 
   function flushPending() {
-    rafScheduled = false;
+    rafId = 0;
+    if (document.visibilityState === 'hidden') { pendingNodes = []; return; }
     var batch = pendingNodes;
     pendingNodes = [];
     for (var i = 0; i < batch.length; i++) {
@@ -181,12 +183,12 @@
   }
 
   function scheduleTag(nodes) {
+    if (document.visibilityState === 'hidden') return;
     for (var i = 0; i < nodes.length; i++) {
       if (nodes[i] && nodes[i].nodeType === 1) pendingNodes.push(nodes[i]);
     }
-    if (!rafScheduled && pendingNodes.length) {
-      rafScheduled = true;
-      window.requestAnimationFrame(flushPending);
+    if (!rafId && pendingNodes.length) {
+      rafId = window.requestAnimationFrame(flushPending);
     }
   }
 
@@ -198,14 +200,33 @@
     if (!document.body) return;
     tagNode(document.body);
     if (typeof MutationObserver !== 'function') return;
-    var observer = new MutationObserver(function (mutations) {
-      for (var i = 0; i < mutations.length; i++) {
-        var added = mutations[i].addedNodes;
-        if (added && added.length) scheduleTag(added);
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    if (!observer) {
+      observer = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var added = mutations[i].addedNodes;
+          if (added && added.length) scheduleTag(added);
+        }
+      });
+    }
+    if (document.visibilityState !== 'hidden') {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
   }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      pendingNodes = [];
+      if (observer) { try { observer.disconnect(); } catch (_) {} }
+    } else if (document.body) {
+      if (observer) {
+        observer.observe(document.body, { childList: true, subtree: true });
+        tagNode(document.body);
+      } else {
+        activateRuntime();
+      }
+    }
+  }, { passive: true });
 
   injectStyles();
   if (document.readyState === 'loading' || !document.body) {

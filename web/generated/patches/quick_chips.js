@@ -260,7 +260,10 @@
   }
 
   function runFrame() { rafId = 0; evaluate(); }
-  function scheduleRefresh() { if (!rafId) rafId = window.requestAnimationFrame(runFrame); }
+  function scheduleRefresh() {
+    if (document.visibilityState === 'hidden') return;
+    if (!rafId) rafId = window.requestAnimationFrame(runFrame);
+  }
   function refresh() { if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; } return evaluate(); }
 
   function mutationInsideRoot(mutations) {
@@ -273,7 +276,7 @@
   }
 
   function startObservers() {
-    if (typeof window.MutationObserver !== 'function') return;
+    if (typeof window.MutationObserver !== 'function' || document.visibilityState === 'hidden') return;
     if (!bodyObserver && document.body) {
       bodyObserver = new MutationObserver(function (mutations) {
         if (mutationInsideRoot(mutations)) return;
@@ -287,12 +290,24 @@
     }
   }
 
+  function onVisibilityChange() {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      if (bodyObserver) { try { bodyObserver.disconnect(); } catch (_) {} bodyObserver = null; }
+      if (htmlObserver) { try { htmlObserver.disconnect(); } catch (_) {} htmlObserver = null; }
+      return;
+    }
+    startObservers();
+    scheduleRefresh();
+  }
+
   function onReady() { startObservers(); scheduleRefresh(); }
 
   function init() {
     injectStyles();
     document.addEventListener('input', scheduleRefresh, { passive: true });
     document.addEventListener('focusin', scheduleRefresh, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
     window.addEventListener('popstate', scheduleRefresh, { passive: true });
     window.addEventListener('resize', scheduleRefresh, { passive: true });
     if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {

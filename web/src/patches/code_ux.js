@@ -202,17 +202,12 @@
     syncExpandToggle(pre, countLines(getRawCode(pre)));
   }
 
-  var preObserver = null;
-
+  var preObserver = null, observer = null, obsGen = 1;
   function observePre(pre) {
-    if (!preObserver || pre.getAttribute('data-aero-observed') === '1') return;
-    pre.setAttribute('data-aero-observed', '1');
-    try {
-      preObserver.observe(pre, {
-        childList: true, subtree: true, characterData: true,
-        attributes: true, attributeFilter: ['class', 'data-lang', 'data-language']
-      });
-    } catch (_) {}
+    var g = String(obsGen);
+    if (!preObserver || pre.getAttribute('data-aero-observed') === g) return;
+    pre.setAttribute('data-aero-observed', g);
+    try { preObserver.observe(pre, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-lang', 'data-language'] }); } catch (_) {}
   }
 
   function buildToolbar(pre) {
@@ -290,55 +285,59 @@
     var pres = node.querySelectorAll('pre');
     for (var i = 0; i < pres.length; i++) enhancePre(pres[i]);
   }
-  var pending = [];
-  var rafScheduled = false;
+  var pending = [], rafId = 0;
   function flushPending() {
-    rafScheduled = false;
+    rafId = 0;
+    if (document.visibilityState === 'hidden') { pending = []; return; }
     var batch = pending;
     pending = [];
     for (var i = 0; i < batch.length; i++) scanNode(batch[i]);
   }
   function enqueue(node) {
-    if (!node || node.nodeType !== 1) return;
+    if (!node || node.nodeType !== 1 || document.visibilityState === 'hidden') return;
     if (pending.indexOf(node) === -1) pending.push(node);
-    if (!rafScheduled) {
-      rafScheduled = true;
-      window.requestAnimationFrame(flushPending);
-    }
+    if (!rafId) rafId = window.requestAnimationFrame(flushPending);
   }
-
   function startObserver() {
     if (!document.body) return;
     if (typeof MutationObserver === 'function' && !preObserver) {
       preObserver = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) { var pre = closestPre(mutations[i].target); if (pre) enqueue(pre); }
+      });
+    }
+    if (typeof MutationObserver === 'function' && !observer) {
+      observer = new MutationObserver(function (mutations) {
         for (var i = 0; i < mutations.length; i++) {
-          var pre = closestPre(mutations[i].target);
-          if (pre) enqueue(pre);
+          var m = mutations[i], added = m.addedNodes;
+          for (var j = 0; added && j < added.length; j++) {
+            var n = added[j];
+            if (n && n.nodeType === 1) enqueue(n);
+            else if (n && n.nodeType === 3) { var up = closestPre(n); if (up) enqueue(up); }
+          }
+          var tpre = closestPre(m.target);
+          if (tpre) enqueue(tpre);
         }
       });
     }
+    if (document.visibilityState === 'hidden') return;
+    if (observer) observer.observe(document.body, { childList: true, subtree: true });
     scanNode(document.body);
-    if (typeof MutationObserver !== 'function') return;
-    var observer = new MutationObserver(function (mutations) {
-      for (var i = 0; i < mutations.length; i++) {
-        var m = mutations[i], added = m.addedNodes;
-        for (var j = 0; added && j < added.length; j++) {
-          var n = added[j];
-          if (n && n.nodeType === 1) enqueue(n);
-          else if (n && n.nodeType === 3) { var up = closestPre(n); if (up) enqueue(up); }
-        }
-        var tpre = closestPre(m.target);
-        if (tpre) enqueue(tpre);
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
   }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+      pending = [];
+      obsGen += 1;
+      if (observer) { try { observer.disconnect(); } catch (_) {} }
+      if (preObserver) { try { preObserver.disconnect(); } catch (_) {} }
+    } else if (document.body) {
+      if (!observer) startObserver();
+      else { observer.observe(document.body, { childList: true, subtree: true }); enqueue(document.body); }
+    }
+  }, { passive: true });
 
   injectStyles();
-  if (document.readyState === 'loading' || !document.body) {
-    document.addEventListener('DOMContentLoaded', startObserver, { once: true, passive: true });
-  } else {
-    startObserver();
-  }
+  if (document.readyState === 'loading' || !document.body) document.addEventListener('DOMContentLoaded', startObserver, { once: true, passive: true });
+  else startObserver();
   window.__agCodeUx = { installed: true, styleId: STYLE_ID, version: 1 };
 })();
