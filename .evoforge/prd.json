@@ -118,7 +118,7 @@
       "id": "UX-17",
       "priority": 17,
       "title": "Aero Control Sheet Live Diagnostics & Custom Accent Presets",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Enhance web/src/patches/control_sheet.js with 4 curated frosted accent palettes (Aero Midnight, Emerald Terminal, Amber Dusk, Rose Quartz) persisted in localStorage, plus one-tap toggle for Quick Search & Copy Diagnostics."
     },
     {

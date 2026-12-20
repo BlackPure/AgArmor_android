@@ -104,3 +104,6 @@ src/patches/msg_actions.js
 
 bundle iife patches/media_lightbox.js
 src/patches/media_lightbox.js
+
+bundle iife patches/accent_themes.js
+src/patches/accent_themes.js
