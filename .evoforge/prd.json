@@ -174,7 +174,7 @@
       "id": "UX-25",
       "priority": 25,
       "title": "Unified Aero Feature-Flag Toggles inside Control Sheet",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Add a clean collapsible Modules section in web/src/patches/control_sheet.js allowing individual instant toggles (persisted in localStorage) for optional Aero overlays (Quick Chips, Reading Bar, Msg Actions, Code Toolbar, Scroll FAB, Haptics) so the user can customize minimalism vs power features in 1 tap."
     },
     {

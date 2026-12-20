@@ -116,3 +116,6 @@ src/patches/markdown_polish.js
 
 bundle iife patches/export_chat.js
 src/patches/export_chat.js
+
+bundle iife patches/feature_flags.js
+src/patches/feature_flags.js

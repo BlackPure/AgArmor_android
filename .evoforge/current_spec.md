@@ -1,56 +1,47 @@
-# UX-24: Final Micro-Polish & Consolidated Release Summary
+# UX-25 — Unified Aero Feature-Flag Toggles inside Control Sheet
 
-## Objective
-Close the 24-round EvoForge arc with a surgical accent-harmony, pointer-capture, and error-boundary micro-polish pass across `visual_polish.js`, `control_sheet.js`, `swipe_nav.js`, and `haptics.js`, rebuild generated bundles via the harness, and generate `.evoforge/RELEASE_SUMMARY.md` summarizing all 24 rounds, features, shortcuts, and storage keys.
+## Architecture & Rationale
+`web/src/patches/control_sheet.js` is already at 349/350 lines. Mirror the proven `accent_themes.js` / `export_chat.js` plugin pattern: add a standalone pure-ES5 patch `web/src/patches/feature_flags.js` that applies instant CSS/API gating synchronously at load and mounts a collapsible **Modules** card inside `#aero-sheet .ag-ctrl-list` without modifying `control_sheet.js`.
 
-## Exact Files to Edit / Create
-- Edit `web/src/patches/visual_polish.js` (currently 244L; keep <=260L, LF + trailing LF)
-- Edit `web/src/patches/control_sheet.js` (currently 349L; strict cap <=350L, LF + trailing LF)
-- Edit `web/src/patches/swipe_nav.js` (currently 346L; strict cap <=350L, LF + trailing LF)
-- Edit `web/src/patches/haptics.js` (currently 171L; keep <=180L, LF + trailing LF)
-- Rebuild via harness: `web/generated/patches/{visual_polish,control_sheet,swipe_nav,haptics}.js`
-- Create `.evoforge/RELEASE_SUMMARY.md` (concise human-readable summary, ~80-120 lines)
+## Files to Create / Edit
+- **Create** `web/src/patches/feature_flags.js` (pure ES5 IIFE, LF + trailing LF, <=290 lines)
+- **Edit** `web/src.manifest` (preserve CRLF): add `bundle iife patches/feature_flags.js` + `src/patches/feature_flags.js` immediately after `export_chat.js`
+- **Edit** `web/index.html` (preserve CRLF): add `<script src="./generated/patches/feature_flags.js"></script>` immediately after `export_chat.js` and strictly before `bridge.core.js`
+- **Generated**: rebuild `web/generated/patches/feature_flags.js` via `python3 tools/agarmor_harness.py check`
+- **Do NOT edit**: `control_sheet.js` (at 349L cap), `tools/agarmor_harness.py`, `web/main.js`, `armor/**`, `app/src/main/java/com/agy/oauth/**`, `Core*.java`, `.evoforge/prd.json`; NEVER run `pm install`.
 
-## 1. `web/src/patches/visual_polish.js`
-- Replace hardcoded `:focus-visible` `box-shadow` colors (lines 133, 135) with `var(--aero-accent-glow,rgba(125,166,255,.55))` (dark) and `var(--aero-accent-glow,rgba(2,132,199,.42))` (light) so focus rings track all 4 Aero presets.
-- Replace hardcoded `::selection` backgrounds (lines 100, 125) with `var(--aero-accent-soft,rgba(147,183,255,.32))` (dark) and `var(--aero-accent-soft,rgba(2,132,199,.20))` (light).
-- Wrap startup `injectStyles()` and `activateRuntime()` calls (lines 231-236) in a safe `try/catch (_) {}` matching Round 23 error-boundary parity. Keep `window.__AG_VISUAL_POLISH__`, `#aero-visual-polish-style`, `window.__agVisualPolish`, and `prefers-reduced-motion` intact.
+## Guards & Runtime Contract
+- Idempotency guard: `if (window.__AG_FEATURE_FLAGS__) return; window.__AG_FEATURE_FLAGS__ = true;`
+- Singleton IDs/attrs: `<style id="aero-feature-flags-style">`, card `[data-aero-ff-ui="1"]` (`role="region"`, `aria-label="Aero Modules"`), collapsible panel `#aero-ff-panel` toggled via button with `aria-expanded` / `aria-controls`.
+- Public API: `window.__agFeatureFlags = { installed: true, isEnabled, setEnabled, getAll, resetAll, refreshUi }`.
+- Feature registry (default `true` for all 6; instant toggle + `localStorage` persistence in `try/catch`):
+  1. `quick_chips` (`aero_ff_quick_chips`, root class `aero-off-quick-chips`) -> hides `#aero-quick-chips` (`display:none!important`)
+  2. `reading_bar` (`aero_ff_reading_bar`, root class `aero-off-reading-bar`) -> hides `#aero-reading-bar, #aero-reading-bar-depth` (`display:none!important`) and calls `__agReadingBar.hide()` when disabled
+  3. `msg_actions` (`aero_ff_msg_actions`, root class `aero-off-msg-actions`) -> hides `[data-aero-msg-actions]` (`display:none!important`)
+  4. `code_toolbar` (`aero_ff_code_toolbar`, root class `aero-off-code-toolbar`) -> hides `[data-aero-code-bar], [data-aero-code-expand]` (`display:none!important`), AND restores `.aero-code-pre.aero-code-collapsed{max-height:none!important;overflow:auto!important;}` + `.aero-code-pre.aero-code-collapsed::after{display:none!important;}` + `.aero-code-has-expand{border-radius:12px!important;}` so long code blocks never get stuck clipped
+  5. `scroll_fab` (`aero_ff_scroll_fab`, root class `aero-off-scroll-fab`) -> hides `#aero-scroll-fab` (`display:none!important;pointer-events:none!important`)
+  6. `haptics` (reuses existing `aero_haptics_enabled` key — NO duplicate key!) -> delegates to `window.__agHaptics.setEnabled/isEnabled` so Control Sheet's existing Haptics row stays synchronized (zero split-brain)
+- Collapsible section state persisted in `localStorage` key `aero_ff_section_open` (default `'0'` collapsed for clean sheet height). Header displays live count subtitle (`N/6 active`), chevron indicator, and a guarded `Reset` button (shown/enabled when `< 6/6` active) that restores all 6 toggles to `true` with `light` haptic feedback.
+- Cross-tab/self sync: apply `html.aero-off-*` classes synchronously on script boot before paint; listen to `storage` (passive) to re-sync classes + UI; refresh UI whenever `#aero-sheet-overlay` gains `.ag-open` or `document.visibilityState` returns visible.
 
-## 2. `web/src/patches/control_sheet.js` (STRICT <=350L)
-- Fix R16 non-blocking note without adding net lines: inside `bindHandleDrag`, store `el: handle` on `drag` (`drag = { id: e.pointerId, sy: e.clientY, dy: 0, el: handle };`).
-- In `closeSheet()`, capture `var d = drag; drag = null;` and call `try { if (d && d.el && d.el.hasPointerCapture && d.el.hasPointerCapture(d.id)) d.el.releasePointerCapture(d.id); } catch (_) {}` inline so mid-drag Escape/backdrop/Back dismissals cleanly release pointer capture.
-- Preserve `window.__AG_CONTROL_SHEET__`, `window.__agControlSheet`, `window.__AG_BACK_SYNC__`, `window.__agBackHandler`, all `aria-*` attributes, and `#aero-sheet-overlay` dark/light styles verbatim.
+## Performance & Hygiene
+- Pure ES5 (no `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/optional chaining/nullish coalescing).
+- Zero `innerHTML`/`outerHTML`, zero `setInterval`, zero `fetch` overrides, zero `backdrop-filter`/`translateZ`/`will-change`, zero `preventDefault` on scroll/touch.
+- Mirror `export_chat.js` observer lifecycle: disconnect `bodyObserver`/`overlayObserver` on `visibilityState === 'hidden'`, reconnect when visible.
+- Mount `[data-aero-ff-ui="1"]` inside `#aero-sheet .ag-ctrl-list` immediately after `[data-aero-export-ui="1"]` (fallback: after `.ag-accent-ui`, else append).
+- Wrap DOM/storage/haptics/API calls in `try/catch (_) {}`.
 
-## 3. `web/src/patches/swipe_nav.js` (STRICT <=350L)
-- Harmonize active accent states inline (zero extra lines) using existing `accent_themes.js` CSS vars with exact current-value fallbacks:
-  - Dark `#aero-swipe-trail.ag-ready path`: `fill:var(--aero-accent-soft,rgba(174,154,255,.30));stroke:var(--aero-accent-2,#ae9aff);`
-  - Dark `#aero-swipe-pill.ag-ready` / `.aero-swipe-haptic`: `border-color:var(--aero-accent-border,rgba(147,183,255,.85));box-shadow:0 0 18px var(--aero-accent-glow,rgba(125,166,255,.55));`
-  - Light `#aero-swipe-trail.ag-ready path`: `fill:var(--aero-accent-soft,rgba(2,132,199,.24));stroke:var(--aero-accent,#0284c7);`
-  - Light `#aero-swipe-pill.ag-ready` / `.aero-swipe-haptic`: `background:var(--aero-accent,#0284c7);border-color:var(--aero-accent,#0284c7);box-shadow:0 0 16px var(--aero-accent-glow,rgba(2,132,199,.38));`
-  - `#aero-swipe-hint` border-color uses `var(--aero-accent-soft,...)` on dark/light hover parity if concise; keep `#aero-swipe-pill` text contrast crisp white when armed.
-- Preserve `BLOCKED_SEL`, `LOCK_DIST=14`, `TRIGGER_DIST=68`, `HAPTIC_HYST=10`, `window.__AG_SWIPE_NAV__`, and `window.__agSwipeNav` API unchanged.
-
-## 4. `web/src/patches/haptics.js`
-- Fix R23 non-blocking note on lines 61-62: replace `--aero-accent-border` (solid hex `#cfe0ff`/`#0284c7` in `accent_themes.js`) with `--aero-accent-glow` in `.aero-haptic-ack` `box-shadow` (dark fallback `rgba(125,166,255,0.52)`, light fallback `rgba(2,132,199,0.38)`) for softer translucent pulse rings on frosted surfaces.
-
-## 5. `.evoforge/RELEASE_SUMMARY.md`
-- Compile strictly from `.evoforge/CHANGELOG.md`, `.evoforge/prd.json`, and `web/src/patches/*.js`:
-  - Executive header: app (`AgArmor-Android` / `com.agy`), 24 rounds (`UX-01`..`UX-24`), version progression (`2.5.12 code 30` -> latest post-build code), `METRIC` curve (`58.0` -> `100.0` harness cap), safety statement (zero `do_not_touch` edits, zero `pm install`).
-  - Compact Markdown table of all 24 rounds: Round, PRD ID, Title, Key Files, Milestone APK (note `UX-24` as current round).
-  - Feature index grouped by domain: Visual/Themes, Navigation/Gestures, Reading/Code/Markdown, Control Sheet/Export, Native Bridges/Hygiene.
-  - Shortcuts & Gestures table: edge swipe nav, `Ctrl/Cmd+F` search, `Enter`/`Shift+Enter`/`Escape`, lightbox pinch/double-tap/swipe-down/`+`/`-`/`0`, hardware Back priority (`lightbox -> sheet -> search -> gesture -> history`), `Ctrl+B` wide sidebar.
-  - Accent presets (Midnight, Emerald, Amber, Rose) + `localStorage`/`sessionStorage` key reference + `window.__ag*` API summary.
-
-## Guards, Styling & Constraints
-- Pure ES5 IIFEs only (no `const`/`let`/arrows/`class`/template literals/`async`/`for-of`/`?.`/`??`), zero `setInterval(`, zero `innerHTML`, zero `backdrop-filter` added to rows/code, `prefers-reduced-motion` preserved.
-- Both `html:not(.light)`/`html.dark` and `html.light` MUST maintain readable contrast (>=4.5:1 text) and fallbacks if `accent_themes.js` has not painted yet.
-- NEVER modify `do_not_touch` files (`tools/agarmor_harness.py`, `tools/debug.keystore`, `tools/android.jar`, `tools/r8.jar`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`), `web/src.manifest`, `web/index.html`, or `.evoforge/prd.json`. NEVER run `pm install`.
+## Dark, Light & Accent Styling
+- Follow `control_sheet.js` / `export_chat.js` classes (`.ag-ctrl-card.ag-ctrl-col`, `.ag-row-lbl`, `.ag-row-sub`) and Aero Comfortaa typography; zero nested backdrop blur.
+- Dark (`html:not(.light)`, `html.dark`): row pill off `rgba(147,183,255,.07)` / border `rgba(147,183,255,.18)` / text `#edf3ff`; active `aria-pressed="true"` background `var(--aero-accent-soft, rgba(125,166,255,.26))`, border `var(--aero-accent-border, #cfe0ff)`, text `#fff`.
+- Light (`html.light`): row pill off `rgba(15,23,42,.04)` / border `rgba(15,23,42,.12)` / text `#0f172a`; active `aria-pressed="true"` background `var(--aero-accent-soft, rgba(2,132,199,.14))`, border `var(--aero-accent-border, #0284c7)`, text `var(--aero-accent-ink, #0369a1)`.
+- Touch targets >=40px height on header toggle, Reset, and every module switch button; `:focus-visible` 2px outline using `var(--aero-accent, #7da6ff)` (light `var(--aero-accent, #0284c7)`); `@media (prefers-reduced-motion:reduce)` disables all transitions.
+- 2-column responsive toggle grid on 360px-430px phones (`grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;`) or crisp stacked compact rows with `min-width:0`.
 
 ## Acceptance Checks
-1. `visual_polish.js`, `control_sheet.js`, `swipe_nav.js`, and `haptics.js` are all pure ES5, LF with trailing LF, delimiter-balanced, and <=350 lines each (`control_sheet.js` <=350, `swipe_nav.js` <=350).
-2. `git diff` confirms zero duplicate selectors, all new CSS custom-property references use exact `accent_themes.js` names (`--aero-accent`, `--aero-accent-2`, `--aero-accent-soft`, `--aero-accent-border`, `--aero-accent-glow`) with safe fallbacks, and dark+light contrast holds.
-3. `control_sheet.js` releases pointer capture on mid-drag `closeSheet()`; `visual_polish.js` wraps startup in `try/catch`; `haptics.js` uses `--aero-accent-glow`.
-4. `.evoforge/RELEASE_SUMMARY.md` exists, accurately lists all 24 rounds (`UX-01`..`UX-24`), features, shortcuts/gestures, presets, and storage keys, with zero fabricated claims.
-5. `web/generated/patches/*.js` matches updated sources after harness build.
-6. `python3 tools/agarmor_harness.py check` exits 0 (`27` web bundles valid, v2/v3 APK verified on disk under `dist/evolution/`, `METRIC=100.0`).
-
+1. `web/src/patches/feature_flags.js` exists, pure ES5, LF with trailing LF, <=290 lines, balanced delimiters/CSS, zero forbidden APIs.
+2. Registered in `web/src.manifest` and `web/index.html` (CRLF preserved) immediately after `export_chat.js` and before `bridge.core.js`; `web/generated/patches/feature_flags.js` matches source.
+3. Disabling each of the 6 flags persists across reload, applies immediately via `html.aero-off-*` (or `__agHaptics`), unclips collapsed `<pre>` blocks when `code_toolbar` is off, and keeps Haptics synced with `control_sheet.js`.
+4. Dark, light, all 4 accents, and `prefers-reduced-motion` render cleanly with >=40px touch targets and zero overlap at 360px width.
+5. Zero edits to `do_not_touch` files or `control_sheet.js`; zero `pm install` calls.
+6. `python3 tools/agarmor_harness.py check` exits 0 with all web bundles valid, signed APK verified on disk, and `METRIC=100.0`.
