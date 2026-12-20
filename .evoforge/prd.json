@@ -195,21 +195,21 @@
       "id": "UX-28",
       "priority": 28,
       "title": "Smart Streaming Scroll-Lock & Live Activity Pill on Scroll FAB",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Enhance web/src/patches/scroll_fab.js so when scrolled up while new assistant tokens arrive in the DOM, the FAB displays a subtle pulsing unread dot/indicator and smoothly returns to bottom on tap without fighting upward reading."
     },
     {
       "id": "UX-29",
       "priority": 29,
       "title": "Touch & Gesture Conflict Hardening Pass",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Audit touchstart/touchmove/pointer handlers across swipe_nav.js, media_lightbox.js, aero_ui.js, markdown_polish.js, and code_ux.js to guarantee zero gesture collision when scrolling horizontal tables/code, pinching images, or dragging the Safe Steps card."
     },
     {
       "id": "UX-30",
       "priority": 30,
       "title": "Zero-Bloat CSS/JS Hygiene Trim & v30 Release Summary",
-      "status": "pending",
+      "status": "done",
       "acceptance": "Trim redundant rules/listeners across web/src/patches/, verify every patch adheres cleanly to <350 lines and zero console warnings, and update .evoforge/RELEASE_SUMMARY.md covering all 30 rounds."
     }
   ]

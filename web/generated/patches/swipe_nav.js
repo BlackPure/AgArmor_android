@@ -17,7 +17,7 @@
   var GENERIC_TITLE_RE = /^(?:Jetski(?:\s+Web)?|Antigravity|AgArmor|AGY)$/i;
   var LOCK_DIST = 14, TRIGGER_DIST = 68, HAPTIC_HYST = 10, FLICK_DIST = 42, FLICK_VEL = 0.55, RATIO = 1.55, WIDE_BP = 900;
   var TRAIL_W = 76, TRAIL_H = 220;
-  var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-media-lightbox, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, #aero-chat-search, [data-aero-msg-actions], [data-no-swipe], .monaco-editor, .xterm, .aero-md-table-wrap';
+  var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-media-lightbox, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, #aero-chat-search, [data-aero-msg-actions], [data-aero-code-bar], .aero-code-pre, [data-no-swipe], .monaco-editor, .xterm, .aero-md-table-wrap';
   var lastConv = '', lastTitle = '', track = null, hapticArmed = false, nodes = null, convTimer = null;
 
   function sanitizeTitle(raw) {
@@ -202,22 +202,30 @@
     } else n.hint.style.opacity = '0';
   }
 
-  function isBlockedTarget(target) {
-    if (!target || !(target instanceof Element) || target.closest(BLOCKED_SEL)) return true;
+  function isOverlayActive() {
     try {
-      var sel = window.getSelection && window.getSelection();
-      if (sel && sel.toString && sel.toString().length > 0) return true;
+      if (window.__agMediaLightbox && window.__agMediaLightbox.isOpen && window.__agMediaLightbox.isOpen()) return true;
+      if (window.__agControlSheet && window.__agControlSheet.isOpen && window.__agControlSheet.isOpen()) return true;
+      var sc = document.getElementById('aero-steps-card');
+      if (sc && sc.classList.contains('ag-dragging')) return true;
     } catch (_) {}
+    return false;
+  }
+
+  function isBlockedTarget(target) {
+    if (isOverlayActive() || !target || !(target instanceof Element) || target.closest(BLOCKED_SEL)) return true;
+    try { var sel = window.getSelection && window.getSelection(); if (sel && sel.toString && sel.toString().length > 0) return true; } catch (_) {}
     return false;
   }
 
   function hasHorizontalScrollInDirection(target, dir) {
     for (var el = target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
       if (!(el instanceof HTMLElement)) continue;
-      var ox = window.getComputedStyle(el).overflowX;
-      if (ox !== 'auto' && ox !== 'scroll') continue;
       var maxScroll = el.scrollWidth - el.clientWidth;
-      if (maxScroll > 3 && ((dir === 'right' && el.scrollLeft > 1) || (dir === 'left' && el.scrollLeft < maxScroll - 1))) return true;
+      if (maxScroll <= 3) continue;
+      if (el.tagName === 'PRE' || el.tagName === 'TABLE') return true;
+      var ox = window.getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && ((dir === 'right' && el.scrollLeft > 1) || (dir === 'left' && el.scrollLeft < maxScroll - 1))) return true;
     }
     return false;
   }
@@ -254,11 +262,7 @@
   function performSwipe(dir, isWide) {
     var path = window.location.pathname || '/';
     if (dir === 'right') {
-      if (CONV_RE.test(path)) {
-        recordCurrentIfConv();
-        if (isWide) toggleWideSidebar(); else navigateToPath('/');
-        return true;
-      }
+      if (CONV_RE.test(path)) { recordCurrentIfConv(); if (isWide) toggleWideSidebar(); else navigateToPath('/'); return true; }
       if (path !== '/' && path.length > 1) { navigateToPath('/'); return true; }
       if (isWide) { toggleWideSidebar(); return true; }
       return false;

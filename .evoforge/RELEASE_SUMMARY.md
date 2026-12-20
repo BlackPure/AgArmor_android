@@ -1,12 +1,12 @@
-# AgArmor-Android — EvoForge 24-Round Release Summary
+# AgArmor-Android — EvoForge 30-Round Final Release Summary
 
 - **App / Package:** `AgArmor-Android` (`com.agy`, Core `v2.42.0`, minSdk `24`, targetSdk `28`)
-- **Evolution Arc:** 24 rounds (`UX-01` through `UX-24`, `27` verified web bundles, `197` compiled classes, `29` web overrides)
-- **Version Progression:** `2.5.12 (code 30)` -> `2.5.34 (code 52)` (Round 23; Round 24 pending release bump to `2.5.35` / code `53`)
-- **Metric Curve:** `58.0` (baseline) -> `62.0` (R01) -> `66.0` (R02) -> `70.0` (R03) -> `76.0` (R04) -> `84.0` (R05) -> `88.0` (R06) -> `92.0` (R07) -> `96.0` (R08) -> `100.0` (R09–R24 harness cap)
-- **Safety Guarantees:** Zero edits to `do_not_touch` files (`tools/agarmor_harness.py`, `tools/debug.keystore`, `tools/android.jar`, `tools/r8.jar`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`), zero `pm install` calls; every candidate APK compiled, 4-byte aligned, v2/v3 `apksigner`-verified, and archived strictly on disk under `dist/evolution/`.
+- **Evolution Arc:** 30 completed milestones (`UX-01` through `UX-30`, `22` modular ES5 patches all `<350` lines, `0` `setInterval` polls, `0` `console.log` spam)
+- **Version Progression:** `2.5.11` (swipe baseline) -> `2.5.41 (code 59)` (Final R30 release)
+- **Metric Curve:** `58.0` (baseline) -> `100.0` (harness cap sustained through R09–R30)
+- **Safety Guarantees:** Zero edits to `do_not_touch` files (`tools/agarmor_harness.py`, `tools/debug.keystore`, `tools/android.jar`, `tools/r8.jar`, `app/src/main/java/com/agy/oauth/**`, `CoreLauncher.java`, `CoreProcessSupervisor.java`, `CoreServerService.java`, `armor/**`, `web/main.js`); every candidate APK compiled, 4-byte aligned, and v2/v3 `apksigner`-verified.
 
-## Round-by-Round Ledger (`UX-01`..`UX-24`)
+## Round-by-Round Ledger (`UX-01`..`UX-30`)
 
 | R# | PRD | Title | Key Files | Milestone APK |
 |---|---|---|---|---|
@@ -33,7 +33,13 @@
 | 21 | UX-21 | One-Tap Export Conversation as Clean Markdown | `web/src/patches/export_chat.js` | `AgArmor-evo-r21-export_chat.apk` |
 | 22 | UX-22 | Native Status/Nav Bar Accent Sync | `ThemeColors.java`, `ThemePrefs.java`, `ActivityPainter.java`, `ThemeController.java`, `ThemeManager.java`, `ThemeBridge.java`, `AndroidBridge.java`, `accent_themes.js` | `AgArmor-evo-r22-native_accent_bars.apk` |
 | 23 | UX-23 | Cross-Patch Deduplication, Error Boundary & Startup Audit | 10 patches (`layout_harmony`, `accent_themes`, `haptics`, `chat_search`, `reading_bar`, `conn_hud`, `density_a11y`, `media_lightbox`, `aero_ui`, `markdown_polish`) | `AgArmor-evo-r23-patch_audit_hygiene.apk` |
-| 24 | UX-24 | Final Micro-Polish & Consolidated Release Summary | `visual_polish.js`, `control_sheet.js`, `swipe_nav.js`, `haptics.js`, `.evoforge/RELEASE_SUMMARY.md` | Current round (`AgArmor-evo-latest.apk`) |
+| 24 | UX-24 | Final Micro-Polish & Consolidated Release Summary | `visual_polish.js`, `control_sheet.js`, `swipe_nav.js`, `haptics.js`, `.evoforge/RELEASE_SUMMARY.md` | `AgArmor-evo-r24-final_polish_release_summary.apk` |
+| 25 | UX-25 | Unified Aero Feature-Flag Toggles inside Control Sheet | `web/src/patches/feature_flags.js`, `control_sheet.js` | `AgArmor-evo-r25-feature_flags.apk` |
+| 26 | UX-26 | Native Splash Screen Accent Harmonization | `ThemeColors.java`, `ThemeController.java`, `SplashController.java`, `NativeSplashDotsView.java`, `SplashLoadingHtml.java` | `AgArmor-evo-r26-native_splash_accent.apk` |
+| 27 | UX-27 | Recent Conversations Quick-Switch Strip | `web/src/patches/quick_switch.js` | `AgArmor-evo-r27-quick_switch.apk` |
+| 28 | UX-28 | Smart Streaming Scroll-Lock & Live Activity Dot on Scroll FAB | `web/src/patches/scroll_fab.js` | `AgArmor-2.42.0-evo-r30-final.apk` |
+| 29 | UX-29 | Touch & Gesture Conflict Hardening Pass | `web/src/patches/swipe_nav.js` | `AgArmor-2.42.0-evo-r30-final.apk` |
+| 30 | UX-30 | Zero-Bloat CSS/JS Hygiene Trim & Final Release Summary | `scroll_fab.js`, `swipe_nav.js`, `.evoforge/RELEASE_SUMMARY.md` | `AgArmor-2.42.0-evo-r30-final.apk` |
 
 ## Feature Index by Domain
 

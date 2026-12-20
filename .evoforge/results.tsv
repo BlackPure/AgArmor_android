@@ -26,3 +26,7 @@ round	timestamp	task_id	status	metric_before	metric_after	delta	evaluator_score	
 25	UX-25	KEEP	100.0	Unified Aero Feature-Flag Toggles inside Control Sheet
 26	UX-26	KEEP	100.0	Native Splash Screen Accent Harmonization
 27	UX-27	KEEP	100.0	Recent Conversations Quick-Switch Strip in Aero Control Sheet (quick_switch.js)
+28	UX-28	REJECT	100.0	Evaluator error: failed to run agent "8a71a68d-8c78-4c4a-b4b9-1644b960b9eb": generating and executing: request failed: P
+28	UX-28	KEEP	100.0	Smart Streaming Scroll-Lock & Live Activity Pill on Scroll FAB
+29	UX-29	KEEP	100.0	Touch & Gesture Conflict Hardening Pass
+30	UX-30	KEEP	100.0	Zero-Bloat CSS/JS Hygiene Trim & Final R30 Release
