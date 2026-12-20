@@ -1,6 +1,6 @@
 {
   "project": "AgArmor-Android",
-  "version": 2,
+  "version": 3,
   "items": [
     {
       "id": "UX-01",
@@ -127,6 +127,48 @@
       "title": "Mobile Frame-Budget, Idle Throttling & Memory Hygiene Audit",
       "status": "done",
       "acceptance": "Audit all timers/intervals/MutationObservers across web/src/patches/*.js so every background poll pauses cleanly on document.visibilityState==='hidden', uses rAF debouncing for scroll/DOM observers, and leaves zero detached listeners."
+    },
+    {
+      "id": "UX-19",
+      "priority": 19,
+      "title": "Sidebar Conversation List Visual Polish (sidebar_polish.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/sidebar_polish.js (guard __AG_SIDEBAR_POLISH__) elevating the conversation list & sidebar items with frosted hover/active elevation, subtle accent left-rail on active conversation, crisp mobile touch feedback, and light+dark parity."
+    },
+    {
+      "id": "UX-20",
+      "priority": 20,
+      "title": "Markdown Tables, Callouts & Blockquotes Mobile Polish (markdown_polish.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/markdown_polish.js (guard __AG_MARKDOWN_POLISH__) adding responsive touch-scrollable wrappers with subtle edge-fade gradients for wide tables, frosted styled blockquotes/callouts, and refined inline code & list rhythm."
+    },
+    {
+      "id": "UX-21",
+      "priority": 21,
+      "title": "One-Tap Export Conversation as Clean Markdown (export_chat.js)",
+      "status": "pending",
+      "acceptance": "Create web/src/patches/export_chat.js (guard __AG_EXPORT_CHAT__) wired into Aero Control Sheet allowing one-tap copy or .md file export of the active conversation transcript with clean role headings and haptic/toast confirmation."
+    },
+    {
+      "id": "UX-22",
+      "priority": 22,
+      "title": "Native Status/Nav Bar Accent Sync with Aero Palettes",
+      "status": "pending",
+      "acceptance": "Add safe optional accent bar color sync in ThemeBridge/ActivityPainter so selecting Aero Midnight / Emerald Terminal / Amber Dusk / Rose Quartz subtly harmonizes Android system bars without flashing or breaking Light mode."
+    },
+    {
+      "id": "UX-23",
+      "priority": 23,
+      "title": "Cross-Patch Deduplication, Error Boundary & Startup Order Audit",
+      "status": "pending",
+      "acceptance": "Audit all patches in web/src/patches/ and web/index.html to eliminate any duplicate selectors, tighten error boundaries, verify smooth dark/light/accent transitions across every component, and ensure zero console errors."
+    },
+    {
+      "id": "UX-24",
+      "priority": 24,
+      "title": "Final Polish & Consolidated Evolution Release Summary",
+      "status": "pending",
+      "acceptance": "Perform final micro-polish pass across visual_polish.js / control_sheet.js / swipe_nav.js and generate a concise human-readable .evoforge/RELEASE_SUMMARY.md listing all 24 rounds, features, and shortcuts."
     }
   ]
 }
