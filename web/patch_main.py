@@ -39,6 +39,17 @@ def patch_main(file_path):
         else:
             print("[web-patch] WARN: InteractiveFolderPicker anchor not found", file=sys.stderr)
 
+    # Patch 3: Hide native THEME_MODE selector (dark-only Obsidian Graphite)
+    tm_re = re.compile(r'(\[[A-Za-z0-9_$]+\.THEME_MODE\]:\{feature:\{visible:)!0(\})')
+    if tm_re.search(content):
+        content, n_tm = tm_re.subn(r'\g<1>!1\g<2>', content, count=1)
+        if n_tm:
+            print("[web-patch] Patched THEME_MODE visibility -> !1 (dark-only)")
+    elif re.search(r'\[[A-Za-z0-9_$]+\.THEME_MODE\]:\{feature:\{visible:!1\}', content):
+        print("[web-patch] THEME_MODE already hidden in main.js")
+    else:
+        print("[web-patch] WARN: THEME_MODE anchor not found", file=sys.stderr)
+
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
     return True

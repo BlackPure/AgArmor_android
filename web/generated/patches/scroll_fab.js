@@ -21,7 +21,7 @@
   var EXCLUDE_SEL = [
     'aside', '[data-sidebar]', 'pre', 'code', '.monaco-editor', '.xterm', '.cm-editor',
     '[role="menu"]', '[role="listbox"]', '[role="dialog"]',
-    '#aero-steps-card', '#aero-steps-list', '#aero-toast'
+    '#aero-toast'
   ].join(',');
   var COMPOSER_SEL = '.surface-composer,.surface-composer-card';
   var COMPOSER_FALLBACK_SEL = '[data-lexical-editor],footer textarea,form textarea';
@@ -45,16 +45,11 @@
       '#aero-scroll-fab .aero-fab-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:999px;opacity:0;transform:scale(0.5);pointer-events:none;box-sizing:border-box;}',
       '#aero-scroll-fab.ag-unread .aero-fab-dot{opacity:1;transform:scale(1);}',
       '@keyframes aeroFabPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.28);opacity:0.72;}}',
-      'html:not(.light) #aero-scroll-fab,html.dark #aero-scroll-fab{background:rgba(15,23,44,0.86);color:#edf3ff;border:1px solid rgba(147,183,255,0.32);box-shadow:0 8px 24px rgba(4,8,20,0.48),inset 0 1px 0 rgba(255,255,255,0.14);backdrop-filter:blur(14px) saturate(142%);-webkit-backdrop-filter:blur(14px) saturate(142%);}',
-      'html:not(.light) #aero-scroll-fab.ag-unread,html.dark #aero-scroll-fab.ag-unread{border-color:var(--aero-accent,#7da6ff);box-shadow:0 8px 26px rgba(4,8,20,0.56),0 0 12px var(--aero-accent-glow,rgba(125,166,255,0.38));}',
-      'html:not(.light) #aero-scroll-fab .aero-fab-dot,html.dark #aero-scroll-fab .aero-fab-dot{background:var(--aero-accent,#7da6ff);border:2px solid #0b1020;box-shadow:0 0 8px var(--aero-accent-glow,rgba(125,166,255,0.85));}',
-      'html:not(.light) #aero-scroll-fab.ag-show:active,html.dark #aero-scroll-fab.ag-show:active{background:rgba(24,36,68,0.94);border-color:rgba(147,183,255,0.52);transform:translate3d(0,0,0) scale(0.94);}',
-      'html:not(.light) #aero-scroll-fab:focus-visible,html.dark #aero-scroll-fab:focus-visible{outline:none;box-shadow:0 0 0 2px var(--aero-accent,#7da6ff)!important;}',
-      'html.light #aero-scroll-fab{background:rgba(255,255,255,0.90);color:#0f172a;border:1px solid rgba(15,23,42,0.14);box-shadow:0 6px 20px rgba(15,23,42,0.14),inset 0 1px 0 rgba(255,255,255,0.94);backdrop-filter:blur(14px) saturate(142%);-webkit-backdrop-filter:blur(14px) saturate(142%);}',
-      'html.light #aero-scroll-fab.ag-unread{border-color:var(--aero-accent,#0284c7);box-shadow:0 6px 22px rgba(2,132,199,0.22);}',
-      'html.light #aero-scroll-fab .aero-fab-dot{background:var(--aero-accent,#0284c7);border:2px solid #ffffff;}',
-      'html.light #aero-scroll-fab.ag-show:active{background:rgba(241,245,249,0.96);border-color:rgba(15,23,42,0.24);transform:translate3d(0,0,0) scale(0.94);}',
-      'html.light #aero-scroll-fab:focus-visible{outline:none;box-shadow:0 0 0 2px var(--aero-accent,#0284c7)!important;}',
+      '#aero-scroll-fab{background:rgba(27,31,36,0.86);color:#f2f4f7;border:1px solid rgba(255,255,255,0.18);box-shadow:0 8px 24px rgba(0,0,0,0.48),inset 0 1px 0 rgba(255,255,255,0.14);backdrop-filter:blur(14px) saturate(142%);-webkit-backdrop-filter:blur(14px) saturate(142%);}',
+      '#aero-scroll-fab.ag-unread{border-color:var(--aero-accent,#dce4ec);box-shadow:0 8px 26px rgba(0,0,0,0.56),0 0 12px var(--aero-accent-glow,rgba(220,228,236,0.26));}',
+      '#aero-scroll-fab .aero-fab-dot{background:var(--aero-accent,#dce4ec);border:2px solid #121417;box-shadow:0 0 8px var(--aero-accent-glow,rgba(220,228,236,0.75));}',
+      '#aero-scroll-fab.ag-show:active{background:rgba(39,45,53,0.94);border-color:rgba(220,228,236,0.40);transform:translate3d(0,0,0) scale(0.94);}',
+      '#aero-scroll-fab:focus-visible{outline:none;box-shadow:0 0 0 2px #cbd5e1!important;}',
       '@media (prefers-reduced-motion:no-preference){#aero-scroll-fab{transition:opacity 160ms cubic-bezier(.22,1,.36,1),transform 180ms cubic-bezier(.22,1,.36,1),border-color 160ms ease;}#aero-scroll-fab .aero-fab-dot{transition:opacity 150ms ease,transform 150ms ease;}#aero-scroll-fab.ag-unread .aero-fab-dot{animation:aeroFabPulse 1.5s ease-in-out infinite;}}',
       '@media (prefers-reduced-motion:reduce){#aero-scroll-fab,#aero-scroll-fab .aero-fab-dot{transition:none!important;animation:none!important;}}'
     ].join('\n');

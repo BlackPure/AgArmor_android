@@ -1,8 +1,6 @@
 (function(){
 /**
- * patches/theme_sync/config.js - host theme, state and guard.
- *
- * First fragment: if the patch already installed, exit the whole IIFE.
+ * patches/theme_sync/config.js - 4-skin host theme state and guard.
  */
 'use strict';
 
@@ -11,16 +9,7 @@ if (window.__agThemeSync && window.__agThemeSync.__installed) {
 }
 
 var doc = window.document;
-var hostTheme = 'system';
-try {
-  var params = new URLSearchParams(window.location.search);
-  hostTheme = params.get('hostTheme') || window.__AG_HOST_THEME__ || 'system';
-} catch (e) {
-  hostTheme = window.__AG_HOST_THEME__ || 'system';
-}
-if (hostTheme !== 'light' && hostTheme !== 'dark') {
-  hostTheme = 'system';
-}
+var hostTheme = window.__AG_HOST_SKIN__ || window.__AG_HOST_THEME__ || 'dark';
 
 var state = {
   installed: false,
@@ -32,71 +21,96 @@ var state = {
 };
 
 /**
- * patches/theme_sync/resolve.js - theme resolution (classList > storage > host).
+ * patches/theme_sync/resolve.js - resolve active 4-skin AgArmor theme (light|dark|neon|mint).
  */
-function fromClassList() {
-  try {
-    var body = doc && doc.body;
-    if (body && body.classList) {
-      if (body.classList.contains('theme-light')) return 'light';
-      if (body.classList.contains('theme-dark')) return 'dark';
-    }
-  } catch (e) { /* ignore */ }
-  return null;
-}
-
 function resolveTheme() {
-  var cl = fromClassList();
-  if (cl) return cl;
-  if (hostTheme === 'light') return 'light';
-  if (hostTheme === 'dark') return 'dark';
-  if (typeof window !== 'undefined' && window.Android && typeof window.Android.getTheme === 'function') {
-    try {
-      var t = window.Android.getTheme();
-      if (t === 'dark' || t === 'light') return t;
-    } catch (e) {}
+  if (window.__agSkin && typeof window.__agSkin.get === 'function') {
+    return window.__agSkin.get();
   }
-  if (typeof window !== 'undefined' && window.__AG_RESOLVED_THEME__) {
-    return window.__AG_RESOLVED_THEME__;
+  var root = doc && doc.documentElement;
+  var attr = root && root.getAttribute ? root.getAttribute('data-ag-skin') : '';
+  if (attr === 'light' || attr === 'dark' || attr === 'neon' || attr === 'mint') {
+    return attr;
   }
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
+  try {
+    var stored = localStorage.getItem('aero_theme_skin');
+    if (stored === 'light' || stored === 'dark' || stored === 'neon' || stored === 'mint') {
+      return stored;
+    }
+    var legacy = localStorage.getItem('aero_theme_mode');
+    if (legacy === 'light') return 'light';
+  } catch (e) {}
+  if (window.__AG_HOST_SKIN__ === 'light' || window.__AG_HOST_SKIN__ === 'neon' || window.__AG_HOST_SKIN__ === 'mint') {
+    return window.__AG_HOST_SKIN__;
   }
-  return 'light';
+  if (window.__AG_RESOLVED_THEME__ === 'light') return 'light';
+  return 'dark';
 }
 
 /**
- * patches/theme_sync/notify.js - push the resolved theme to native Android.
+ * patches/theme_sync/notify.js - sync active 4-skin classes and notify native Android.
  */
+function applySkinClasses(skin) {
+  var isLight = skin === 'light';
+  try {
+    var root = doc && doc.documentElement;
+    if (root) {
+      if (root.getAttribute('data-ag-skin') !== skin) root.setAttribute('data-ag-skin', skin);
+      if (root.classList) {
+        if (isLight) {
+          if (root.classList.contains('dark')) root.classList.remove('dark');
+          if (!root.classList.contains('light')) root.classList.add('light');
+        } else {
+          if (root.classList.contains('light')) root.classList.remove('light');
+          if (!root.classList.contains('dark')) root.classList.add('dark');
+        }
+      }
+      var targetScheme = isLight ? 'light' : 'dark';
+      if (root.style.colorScheme !== targetScheme) root.style.colorScheme = targetScheme;
+    }
+    var body = doc && doc.body;
+    if (body && body.classList) {
+      if (isLight) {
+        if (body.classList.contains('theme-dark')) body.classList.remove('theme-dark');
+        if (!body.classList.contains('theme-light')) body.classList.add('theme-light');
+      } else {
+        if (body.classList.contains('theme-light')) body.classList.remove('theme-light');
+        if (!body.classList.contains('theme-dark')) body.classList.add('theme-dark');
+      }
+    }
+  } catch (e) { /* ignore */ }
+}
+
 function notify() {
-  var theme = resolveTheme();
-  if (theme === state.last) return theme;
-  state.last = theme;
+  var skin = resolveTheme();
+  applySkinClasses(skin);
+  if (skin === state.last) return skin;
+  state.last = skin;
   state.notifications++;
   try {
-    var isDark = (theme === 'dark');
-    document.documentElement.classList.toggle('dark', isDark);
-    document.documentElement.classList.toggle('light', !isDark);
-    document.documentElement.style.colorScheme = theme;
-  } catch (e) { /* ignore */ }
+    localStorage.setItem('aero_theme_skin', skin);
+    localStorage.setItem('aero_theme_mode', skin === 'light' ? 'light' : 'dark');
+  } catch (e) {}
   try {
     if (window.Android) {
       state.hasAndroid = true;
-      if (typeof window.Android.setThemeByUser === 'function') {
-        window.Android.setThemeByUser(theme);
+      if (typeof window.Android.setAccent === 'function') {
+        window.Android.setAccent(skin);
+      } else if (typeof window.Android.setThemeByUser === 'function') {
+        window.Android.setThemeByUser(skin);
       } else if (typeof window.Android.setTheme === 'function') {
-        window.Android.setTheme(theme);
+        window.Android.setTheme(skin);
       }
       if (typeof window.Android.onVisualThemeChanged === 'function') {
-        window.Android.onVisualThemeChanged(theme);
+        window.Android.onVisualThemeChanged(skin);
       }
     }
   } catch (e) { /* never throw into JS */ }
-  return theme;
+  return skin;
 }
 
 /**
- * patches/theme_sync/install.js - observe class/storage changes.
+ * patches/theme_sync/install.js - observe skin/storage changes and sync native Android.
  */
 function install() {
   if (state.installed) return;
@@ -106,7 +120,7 @@ function install() {
     try {
       state.observer = new MutationObserver(function () { notify(); });
       state.observer.observe(doc.documentElement, {
-        attributes: true, attributeFilter: ['class']
+        attributes: true, attributeFilter: ['data-ag-skin', 'class']
       });
       if (doc.body) {
         state.observer.observe(doc.body, {
@@ -132,14 +146,9 @@ function install() {
       window.addEventListener('storage', function () { notify(); }, false);
       state.storageBound = true;
     }
-    if (window.matchMedia) {
-      var mql = window.matchMedia('(prefers-color-scheme: dark)');
-      if (mql.addEventListener) {
-        mql.addEventListener('change', function () { notify(); });
-      }
-    }
   } catch (e) { /* ignore */ }
 
+  window.__agOnSystemThemeChanged = function () { notify(); };
   notify();
 }
 

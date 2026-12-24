@@ -33,7 +33,7 @@ public class NativeSplashDotsView extends View {
     private float entranceAlpha = 0f;
     private float pulseAlpha = 1f;
     private boolean isDark = true;
-    private String accent = ThemeColors.ACCENT_MIDNIGHT;
+    private String accent = ThemeColors.SKIN_DARK;
     private Integer explicitTintColor = null;
 
     public NativeSplashDotsView(Context context) {
@@ -55,18 +55,13 @@ public class NativeSplashDotsView extends View {
         float density = getResources().getDisplayMetrics().density;
         logoSizePx = 56.0f * density;
 
-        try {
-            Context ctx = getContext();
-            if (ctx != null) {
-                Context appCtx = ctx.getApplicationContext();
-                Context prefCtx = appCtx != null ? appCtx : ctx;
-                int mode = ThemePrefs.load(prefCtx);
-                isDark = ThemeResolver.isDark(mode, ctx);
-                accent = ThemePrefs.loadAccent(prefCtx);
-            }
-        } catch (Throwable ignored) {
+        int mode = ThemePrefs.load(getContext());
+        isDark = ThemeResolver.isDark(mode, getContext());
+        accent = ThemePrefs.loadAccent(getContext());
+        if (ThemeColors.isDarkSkin(accent)) {
             isDark = true;
-            accent = ThemeColors.ACCENT_MIDNIGHT;
+        } else if (ThemeColors.SKIN_LIGHT.equals(accent)) {
+            isDark = false;
         }
 
         updateTint();
@@ -99,7 +94,8 @@ public class NativeSplashDotsView extends View {
     }
 
     public void setAccent(String accent) {
-        this.accent = ThemeColors.normalizeAccent(accent);
+        this.accent = ThemeColors.themeKindOf(accent);
+        this.isDark = ThemeColors.isDarkSkin(this.accent);
         this.explicitTintColor = null;
         updateTint();
         invalidate();

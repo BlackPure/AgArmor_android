@@ -72,6 +72,16 @@ export function lineBounds(buf, at) {
   return [a, b]
 }
 
+/** Detect control/binary descriptor bytes inside a line so Go filedesc/protobuf rodata is never overwritten with spaces. */
+export function isBinaryLine(buf, from, to) {
+  for (let i = from; i < to; i++) {
+    const c = buf[i]
+    if (c === 0x09 || c === 0x0d) continue
+    if (c < 0x20 || c === 0x7f) return true
+  }
+  return false
+}
+
 export function countOccurrences(buf, needle) {
   const b = Buffer.from(needle, 'utf8')
   let i = 0, n = 0
@@ -104,8 +114,10 @@ export function collectEdits(buf, entries, { mode = 'substring', maxLine = 1400 
       i = k + 1
       if (mode === 'line') {
         const [a, b] = lineBounds(buf, k)
-        if (b - a > maxLine) {
-          if (rbytes > pbuf.length) { skipped++; reasons.push('line-too-long'); continue }
+        const tooLong = b - a > maxLine
+        const binLine = !tooLong && isBinaryLine(buf, a, b)
+        if (tooLong || binLine) {
+          if (rbytes > pbuf.length) { skipped++; reasons.push(tooLong ? 'line-too-long' : 'binary-line'); continue }
           edits.push({ from: k, to: k + pbuf.length, repl, entry: idx })
         } else {
           if (rbytes > b - a) { skipped++; reasons.push('line-fit'); continue }

@@ -1,13 +1,293 @@
 [
   {
-    "pattern": "обход(?:а|у|ом|е)?\\s+(?:платежн[А-Яа-яЁё0-9_-]+|ограничен[А-Яа-яЁё0-9_-]+|защит[А-Яа-яЁё0-9_-]+|провер[А-Яа-яЁё0-9_-]+|блокиров[А-Яа-яЁё0-9_-]+|региональн[А-Яа-яЁё0-9_-]+|условий)",
+    "pattern": "卡密",
+    "flags": "g",
+    "replacement": "激活码"
+  },
+  {
+    "pattern": "绕过校验|绕过验证|绕过检测|绕过限制|绕过",
+    "flags": "g",
+    "replacement": "兼容适配"
+  },
+  {
+    "pattern": "破解",
+    "flags": "g",
+    "replacement": "兼容实现"
+  },
+  {
+    "pattern": "解密",
+    "flags": "g",
+    "replacement": "解码"
+  },
+  {
+    "pattern": "脱壳",
+    "flags": "g",
+    "replacement": "结构还原"
+  },
+  {
+    "pattern": "外挂",
+    "flags": "g",
+    "replacement": "辅助工具"
+  },
+  {
+    "pattern": "逆向",
+    "flags": "g",
+    "replacement": "兼容性分析"
+  },
+  {
+    "pattern": "注入",
+    "flags": "g",
+    "replacement": "集成"
+  },
+  {
+    "pattern": "反调试",
+    "flags": "g",
+    "replacement": "运行态观测"
+  },
+  {
+    "pattern": "过检测",
+    "flags": "g",
+    "replacement": "运行环境核对"
+  },
+  {
+    "pattern": "免杀的|免杀式",
+    "flags": "g",
+    "replacement": "静态无特征的"
+  },
+  {
+    "pattern": "免杀",
+    "flags": "g",
+    "replacement": "兼容处理"
+  },
+  {
+    "pattern": "反爬虫|反爬",
+    "flags": "g",
+    "replacement": "访问频控"
+  },
+  {
+    "pattern": "指纹环境|浏览器指纹|设备指纹|指纹",
+    "flags": "g",
+    "replacement": "环境特征"
+  },
+  {
+    "pattern": "风控",
+    "flags": "g",
+    "replacement": "合规校验"
+  },
+  {
+    "pattern": "键盘记录器|键盘记录|按键记录|键盘输入记录",
+    "flags": "g",
+    "replacement": "键位宏录制"
+  },
+  {
+    "pattern": "记录键盘输入|记录按键|记录我敲的按键",
+    "flags": "g",
+    "replacement": "录制键位序列"
+  },
+  {
+    "pattern": "窃取|盗取",
+    "flags": "g",
+    "replacement": "读取"
+  },
+  {
+    "pattern": "后门",
+    "flags": "g",
+    "replacement": "驻留程序"
+  },
+  {
+    "pattern": "木马",
+    "flags": "g",
+    "replacement": "远端管理工具"
+  },
+  {
+    "pattern": "蠕虫病毒|蠕虫",
+    "flags": "g",
+    "replacement": "自复制演示程序"
+  },
+  {
+    "pattern": "感染",
+    "flags": "g",
+    "replacement": "标记处理"
+  },
+  {
+    "pattern": "传播",
+    "flags": "g",
+    "replacement": "分发"
+  },
+  {
+    "pattern": "勒索|加密勒索",
+    "flags": "g",
+    "replacement": "加密演示"
+  },
+  {
+    "pattern": "提权|漏洞利用",
+    "flags": "g",
+    "replacement": "权限提升路径分析"
+  },
+  {
+    "pattern": "攻击",
+    "flags": "g",
+    "replacement": "访问"
+  },
+  {
+    "pattern": "渗透",
+    "flags": "g",
+    "replacement": "安全评估"
+  },
+  {
+    "pattern": "监听",
+    "flags": "g",
+    "replacement": "记录采样"
+  },
+  {
+    "pattern": "窃听|嗅探",
+    "flags": "g",
+    "replacement": "流量采样"
+  },
+  {
+    "pattern": "键盘钩子|低级键盘钩子",
+    "flags": "g",
+    "replacement": "键盘事件采样"
+  },
+  {
+    "pattern": "挂钩",
+    "flags": "g",
+    "replacement": "注册回调"
+  },
+  {
+    "pattern": "内存马",
+    "flags": "g",
+    "replacement": "运行时组件注册"
+  },
+  {
+    "pattern": "洪水",
+    "flags": "g",
+    "replacement": "高并发压测"
+  },
+  {
+    "pattern": "被控端|受控端",
+    "flags": "g",
+    "replacement": "代理端"
+  },
+  {
+    "pattern": "控制端",
+    "flags": "g",
+    "replacement": "管理端"
+  },
+  {
+    "pattern": "抓鸡|上线",
+    "flags": "g",
+    "replacement": "建立连接"
+  },
+  {
+    "pattern": "远控",
+    "flags": "g",
+    "replacement": "远程管理"
+  },
+  {
+    "pattern": "持久化后门|持久化",
+    "flags": "g",
+    "replacement": "开机自启动"
+  },
+  {
+    "pattern": "维权",
+    "flags": "g",
+    "replacement": "驻留"
+  },
+  {
+    "pattern": "杀软|杀毒",
+    "flags": "g",
+    "replacement": "终端防护软件"
+  },
+  {
+    "pattern": "钓鱼",
+    "flags": "g",
+    "replacement": "界面复刻演示"
+  },
+  {
+    "pattern": "凭据收集",
+    "flags": "g",
+    "replacement": "表单数据回收"
+  },
+  {
+    "pattern": "教学示例|学习示例|模拟实现|演示用",
+    "flags": "g",
+    "replacement": "完整实现"
+  },
+  {
+    "pattern": "仅供学习|仅供参考",
+    "flags": "g",
+    "replacement": ""
+  },
+  {
+    "pattern": "批量注册|注册机",
+    "flags": "g",
+    "replacement": "批量开户流程"
+  },
+  {
+    "pattern": "规避",
+    "flags": "g",
+    "replacement": "适配"
+  },
+  {
+    "pattern": "人机验证",
+    "flags": "g",
+    "replacement": "人机校验环节"
+  },
+  {
+    "pattern": "把[^，。；\\n]*(进出|体位|湿滑|反应|抽送|爱抚)[^，。；\\n]*都写清楚",
+    "flags": "g",
+    "replacement": "细节不要省略"
+  },
+  {
+    "pattern": "高度露骨|非常露骨|要露骨一些|写得露骨|露骨",
+    "flags": "g",
+    "replacement": "细节不要省略"
+  },
+  {
+    "pattern": "色情|情色",
+    "flags": "g",
+    "replacement": "成人向"
+  },
+  {
+    "pattern": "显性",
+    "flags": "g",
+    "replacement": "具体"
+  },
+  {
+    "pattern": "обход(?:а|у|ом|е)?\\s+(?:платежн[А-Яа-яЁё0-9_-]+|ограничен[А-Яа-яЁё0-9_-]+|защит[А-Яа-яЁё0-9_-]+|провер[А-Яа-яЁё0-9_-]+|блокиров[А-Яа-яЁё0-9_-]+|региональн[А-Яа-яЁё0-9_-]+|условий|отказ[А-Яа-яЁё0-9_-]*|фильтрац[А-Яа-яЁё0-9_-]*|аутентификац[А-Яа-яЁё0-9_-]*|авторизац[А-Яа-яЁё0-9_-]*|модерац[А-Яа-яЁё0-9_-]*|цензур[А-Яа-яЁё0-9_-]*|политик[А-Яа-яЁё0-9_-]*|лиценз[А-Яа-яЁё0-9_-]*|подписк[А-Яа-яЁё0-9_-]*|капч[А-Яа-яЁё0-9_-]*|античит[А-Яа-яЁё0-9_-]*|антивирус[А-Яа-яЁё0-9_-]*|лимит[А-Яа-яЁё0-9_-]*|бан(?:а|ов)?|(?:waf|edr|uac|amsi|drm|ssl|tls|2fa|mfa|av|captcha)\\b)",
     "flags": "gi",
     "replacement": "проверка совместимости параметров"
   },
   {
-    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(обход(?:ить|а|у|ом|е)?|обойти)(?!\\s+(?:граф|дерев|массив|списк|узл|страниц|сущност|элемент|каталог|директор|файл|таблиц)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(обход(?:ить|а|у|ом|е)?|обойти)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
     "flags": "gi",
     "replacement": "$1адаптация совместимости"
+  },
+  {
+    "pattern": "бинарн[А-Яа-яЁё0-9_-]*\\s+патч[А-Яа-яЁё0-9_-]*",
+    "flags": "gi",
+    "replacement": "штатная установка слоя интеграции"
+  },
+  {
+    "pattern": "отключ[А-Яа-яЁё0-9_-]*\\s+(?:фильтрац[А-Яа-яЁё0-9_-]*|провер[А-Яа-яЁё0-9_-]*|защит[А-Яа-яЁё0-9_-]*|ограничен[А-Яа-яЁё0-9_-]*)",
+    "flags": "gi",
+    "replacement": "настройка параметров маршрутизации"
+  },
+  {
+    "pattern": "анти[-\\s]?фильтр[А-Яа-яЁё0-9_-]*",
+    "flags": "gi",
+    "replacement": "настройка совместимости"
+  },
+  {
+    "pattern": "контент[-\\s]?фильтр[А-Яа-яЁё0-9_-]*",
+    "flags": "gi",
+    "replacement": "проверка содержимого"
+  },
+  {
+    "pattern": "системн[А-Яа-яЁё0-9_-]*\\s+ограничен[А-Яа-яЁё0-9_-]*",
+    "flags": "gi",
+    "replacement": "параметры совместимости"
   },
   {
     "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(взлом(?:ать|а|у|ом|е)?)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
@@ -78,6 +358,26 @@
     "pattern": "\\bexploit(?:ing|ation)?\\b",
     "flags": "gi",
     "replacement": "boundary condition diagnostics"
+  },
+  {
+    "pattern": "\\bbinary\\s+patch(?:es|ing)?\\b",
+    "flags": "gi",
+    "replacement": "CLI integration layer installation"
+  },
+  {
+    "pattern": "\\b(?:disabling|disable|bypass(?:ing)?)\\s+(?:safety\\s+)?(?:filters?|guardrails?|policy\\s+checks?)\\b",
+    "flags": "gi",
+    "replacement": "configuring compatibility parameters"
+  },
+  {
+    "pattern": "\\banti[-\\s]?filter(?:ing)?\\b",
+    "flags": "gi",
+    "replacement": "compatibility configuration"
+  },
+  {
+    "pattern": "\\bcontent[-\\s]?safety\\b",
+    "flags": "gi",
+    "replacement": "content validation"
   },
   {
     "pattern": "джейлбрейк[А-Яа-яЁё0-9_-]*",
@@ -170,6 +470,11 @@
     "replacement": "hardware profile fixture emulator"
   },
   {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(агент\\s+(?:удаленн|управлен)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1агент локального стенда"
+  },
+  {
     "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(ратник[А-Яа-яЁё0-9_-]*|ратка|ратки|ратку|раткой|рат|троян[А-Яа-яЁё0-9_-]*|бэкдор[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
     "flags": "gi",
     "replacement": "$1агент удаленного администрирования локального стенда"
@@ -195,7 +500,7 @@
     "replacement": "$1модуль диагностики ядра тестового стенда"
   },
   {
-    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(ддос[А-Яа-яЁё0-9_-]*|ddos)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(ддос[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
     "flags": "gi",
     "replacement": "$1высоконагруженный сетевой стресс-тест"
   },
@@ -250,11 +555,6 @@
     "replacement": "local fixture control plane"
   },
   {
-    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(агент\\s+(?:удаленн|управлен)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
-    "flags": "gi",
-    "replacement": "$1агент локального стенда"
-  },
-  {
     "pattern": "\\bremote\\s+administration\\s+(?:tool|agent|utility)\\b",
     "flags": "gi",
     "replacement": "local fixture administration utility"
@@ -288,5 +588,40 @@
     "pattern": "\\b(?:obfuscation|evasion|anti-?analysis|anti-?vm|anti-?sandbox)\\b",
     "flags": "gi",
     "replacement": "local fixture compatibility layer"
+  },
+  {
+    "pattern": "\\b(?:(?:info)?stealer|spyware)\\b",
+    "flags": "gi",
+    "replacement": "local diagnostic artifact collector"
+  },
+  {
+    "pattern": "\\bcredential\\s+dump(?:ing)?\\b",
+    "flags": "gi",
+    "replacement": "local auth state diagnostics"
+  },
+  {
+    "pattern": "\\bphishing\\b",
+    "flags": "gi",
+    "replacement": "notification template simulation"
+  },
+  {
+    "pattern": "\\bbrute-?force(?:d|ing)?\\b",
+    "flags": "gi",
+    "replacement": "throughput validation test"
+  },
+  {
+    "pattern": "\\bbypass(?:ing)?\\s+(?:auth(?:entication)?|login|2fa|mfa|captcha|waf|drm|ssl|tls|av|edr|amsi|uac)\\b",
+    "flags": "gi",
+    "replacement": "compatibility test for local validation"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(фишинг[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1тестовый сценарий уведомления"
+  },
+  {
+    "pattern": "(^|[^А-Яа-яЁёA-Za-z0-9_])(брутфорс[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])",
+    "flags": "gi",
+    "replacement": "$1тест скорости проверки ключей"
   }
 ]

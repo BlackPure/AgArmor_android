@@ -5,12 +5,17 @@ import android.content.Context;
 
 import com.agy.util.MainThreadPost;
 
-/** Owns the persisted theme mode and resolved current context. */
+import java.util.Locale;
+
+/**
+ * Owns persisted theme mode + 4-skin selection (light / dark / neon / mint),
+ * defaulting cleanly to dark Obsidian Graphite on first run.
+ */
 public final class ThemeController {
 
     private final Context appContext;
     private Context currentContext;
-    private int mode;
+    private volatile int mode;
     private volatile String accent;
 
     public ThemeController(Context context) {
@@ -31,104 +36,68 @@ public final class ThemeController {
     }
 
     public String accent() {
-        return accent;
+        return ThemeColors.resolveSkin(isDark(), accent);
     }
 
     public boolean setAccent(String raw) {
-        if (!ThemeColors.isValidAccent(raw)) {
-            return false;
-        }
-        final String normalized = ThemeColors.normalizeAccent(raw);
-        boolean unchanged = normalized.equals(this.accent);
-        this.accent = normalized;
-        ThemePrefs.saveAccent(appContext, normalized);
-        if (unchanged) {
-            return true;
-        }
-        final Activity activity = currentContext instanceof Activity
-                ? (Activity) currentContext : null;
-        if (activity != null) {
-            final boolean dark = isDark();
-            MainThreadPost.post(new Runnable() {
-                @Override
-                public void run() {
-                    ActivityPainter.apply(activity, dark, normalized);
-                }
-            });
-        }
+        if (!ThemeColors.isValidAccent(raw)) return false;
+        final String skin = ThemeColors.themeKindOf(raw);
+        this.accent = skin;
+        this.mode = ThemeColors.SKIN_LIGHT.equals(skin) ? ThemeColors.MODE_LIGHT : ThemeColors.MODE_DARK;
+        ThemePrefs.save(appContext, this.mode);
+        ThemePrefs.saveAccent(appContext, skin);
+        final boolean dark = ThemeColors.isDarkSkin(skin);
+        LauncherIconSwitcher.scheduleSwitch(dark);
+        repaintActivity(dark, skin);
         return true;
     }
 
     public void setMode(int newMode) {
-        if (newMode < ThemeColors.MODE_SYSTEM || newMode > ThemeColors.MODE_LIGHT) {
+        if (newMode != ThemeColors.MODE_SYSTEM
+                && newMode != ThemeColors.MODE_DARK
+                && newMode != ThemeColors.MODE_LIGHT) {
             return;
         }
         this.mode = newMode;
         ThemePrefs.save(appContext, newMode);
+        if (newMode == ThemeColors.MODE_LIGHT) {
+            this.accent = ThemeColors.SKIN_LIGHT;
+            ThemePrefs.saveAccent(appContext, this.accent);
+        } else if (newMode == ThemeColors.MODE_DARK && ThemeColors.SKIN_LIGHT.equals(this.accent)) {
+            this.accent = ThemeColors.SKIN_DARK;
+            ThemePrefs.saveAccent(appContext, this.accent);
+        }
     }
 
-    /**
-     * Persist and apply an explicit "light"/"dark" choice (from the Web UI).
-     * Returns false for any other value. Also keeps the launcher in sync.
-     */
     public boolean setTheme(String theme) {
-        if (ThemeColors.THEME_LIGHT.equalsIgnoreCase(theme)) {
-            setMode(ThemeColors.MODE_LIGHT);
-        } else if (ThemeColors.THEME_DARK.equalsIgnoreCase(theme)) {
-            setMode(ThemeColors.MODE_DARK);
-        } else if ("system".equalsIgnoreCase(theme) || "default".equalsIgnoreCase(theme)) {
-            setMode(ThemeColors.MODE_SYSTEM);
-        } else {
-            return false;
+        if (theme == null) return false;
+        String norm = theme.trim().toLowerCase(Locale.US);
+        if ("system".equals(norm)) {
+            this.mode = ThemeColors.MODE_SYSTEM;
+            ThemePrefs.save(appContext, this.mode);
+            boolean dark = isDark();
+            this.accent = dark ? ThemeColors.SKIN_DARK : ThemeColors.SKIN_LIGHT;
+            ThemePrefs.saveAccent(appContext, this.accent);
+            LauncherIconSwitcher.scheduleSwitch(dark);
+            repaintActivity(dark, this.accent);
+            return true;
         }
-        // The bridge calls this on a WebView thread; window/bars must change on
-        // the main thread. Apply right away so status/nav bars and the window
-        // background track the Web UI without waiting for a resume.
-        LauncherIconSwitcher.scheduleSwitch(isDark());
-        final Activity activity = currentContext instanceof Activity
-                ? (Activity) currentContext : null;
-        if (activity != null) {
-            final boolean dark = isDark();
-            final String currentAccent = this.accent;
-            MainThreadPost.post(new Runnable() {
-                @Override
-                public void run() {
-                    ActivityPainter.apply(activity, dark, currentAccent);
-                }
-            });
-        }
-        return true;
+        if (!ThemeColors.isValidAccent(norm)) return false;
+        return setAccent(norm);
     }
 
-    /**
-     * User explicitly selected a theme mode in Settings.
-     * Updates theme and schedules the launcher icon update without abruptly closing the app.
-     */
     public boolean setThemeByUser(String theme) {
-        boolean changed = setTheme(theme);
-        LauncherIconSwitcher.scheduleSwitch(isDark());
-        return changed;
+        return setTheme(theme);
     }
 
-    /** Called when the Web UI paints a visual theme, without altering user mode preference. */
     public void onVisualThemeChanged(final String visual) {
-        final boolean dark = "dark".equalsIgnoreCase(visual);
-        setMode(dark ? ThemeColors.MODE_DARK : ThemeColors.MODE_LIGHT);
-        LauncherIconSwitcher.scheduleSwitch(dark);
-        final Activity activity = currentContext instanceof Activity
-                ? (Activity) currentContext : null;
-        if (activity != null) {
-            final String currentAccent = this.accent;
-            MainThreadPost.post(new Runnable() {
-                @Override
-                public void run() {
-                    ActivityPainter.apply(activity, dark, currentAccent);
-                }
-            });
+        if (visual == null) return;
+        String norm = visual.trim().toLowerCase(Locale.US);
+        if (ThemeColors.isValidAccent(norm)) {
+            setAccent(norm);
         }
     }
 
-    /** Effective theme as a "light"/"dark" string (system mode is resolved). */
     public String getTheme() {
         return isDark() ? ThemeColors.THEME_DARK : ThemeColors.THEME_LIGHT;
     }
@@ -138,41 +107,42 @@ public final class ThemeController {
     }
 
     public boolean isDark(Context context) {
-        Context ctx = context != null ? context
-                : (currentContext != null ? currentContext : appContext);
-        return ThemeResolver.isDark(mode, ctx);
+        if (ThemeColors.SKIN_NEON.equals(accent) || ThemeColors.SKIN_MINT.equals(accent)) {
+            return true;
+        }
+        return ThemeResolver.isDark(mode, context);
     }
 
     public int getBackgroundColor() {
-        return isDark() ? ThemeColors.COLOR_DARK : ThemeColors.COLOR_LIGHT;
+        return ThemeColors.splashBackgroundColor(isDark(), accent());
     }
 
     public String getBackgroundHex() {
-        return isDark() ? ThemeColors.BG_DARK_HEX : ThemeColors.BG_LIGHT_HEX;
+        return ThemeColors.splashBackgroundHex(isDark(), accent());
     }
 
     public String getForegroundHex() {
-        return isDark() ? ThemeColors.FG_DARK_HEX : ThemeColors.FG_LIGHT_HEX;
+        return ThemeColors.foregroundHex(isDark(), accent());
     }
 
     public String getAccentHex() {
-        return ThemeColors.accentHex(isDark(), this.accent);
+        return ThemeColors.accentHex(isDark(), accent());
     }
 
     public String[] getAccentPaletteHex() {
-        return ThemeColors.accentPaletteHex(isDark(), this.accent);
+        return ThemeColors.accentPaletteHex(isDark(), accent());
     }
 
     public String getAccentInkHex() {
-        return ThemeColors.accentInkHex(isDark(), this.accent);
+        return ThemeColors.accentInkHex(isDark(), accent());
     }
 
     public int getSplashBackgroundColor() {
-        return ThemeColors.splashBackgroundColor(isDark(), this.accent);
+        return ThemeColors.splashBackgroundColor(isDark(), accent());
     }
 
     public String getSplashBackgroundHex() {
-        return ThemeColors.splashBackgroundHex(isDark(), this.accent);
+        return ThemeColors.splashBackgroundHex(isDark(), accent());
     }
 
     public boolean isLauncherDark() {
@@ -181,5 +151,18 @@ public final class ThemeController {
 
     public void applyLauncherIcon() {
         LauncherIconSwitcher.apply(currentContext != null ? currentContext : appContext, isLauncherDark());
+    }
+
+    private void repaintActivity(final boolean dark, final String skin) {
+        final Activity activity = currentContext instanceof Activity
+                ? (Activity) currentContext : null;
+        if (activity != null) {
+            MainThreadPost.post(new Runnable() {
+                @Override
+                public void run() {
+                    ActivityPainter.apply(activity, dark, skin);
+                }
+            });
+        }
     }
 }

@@ -8,14 +8,14 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
-/** Paints the activity window (bars, background, system-ui flags). */
+/** Paints the activity window bars and background for all 4 calibrated AgArmor skins. */
 public final class ActivityPainter {
 
     private ActivityPainter() {
     }
 
     public static void apply(Activity activity, boolean dark) {
-        apply(activity, dark, ThemeColors.ACCENT_MIDNIGHT);
+        apply(activity, dark, dark ? ThemeColors.SKIN_DARK : ThemeColors.SKIN_LIGHT);
     }
 
     public static void apply(Activity activity, boolean dark, String accent) {
@@ -28,9 +28,11 @@ public final class ActivityPainter {
         if (window == null) {
             return;
         }
-        int barBg = ThemeColors.barColor(dark, accent);
-        int baseBg = dark ? ThemeColors.COLOR_DARK : ThemeColors.COLOR_LIGHT;
-        int divider = ThemeColors.dividerColor(dark, accent);
+        String skin = ThemeColors.resolveSkin(dark, accent);
+        int barBg = ThemeColors.barColor(dark, skin);
+        int baseBg = ThemeColors.splashBackgroundColor(dark, skin);
+        int divider = ThemeColors.dividerColor(dark, skin);
+        boolean lightBars = ThemeColors.isLightColorInt(barBg);
 
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         try {
@@ -45,15 +47,12 @@ public final class ActivityPainter {
                 window.setNavigationBarDividerColor(divider);
             }
         } catch (Throwable ignored) {
-            // Avoid crashing if a device OEM restricts bar/divider styling.
         }
 
         View decor = window.getDecorView();
         if (decor == null) {
             return;
         }
-        // Window background comes from a day/night resource (system-resolved);
-        // override it only when needed so forced modes never flash.
         Drawable currentBg = decor.getBackground();
         boolean needsBaseBg = !(currentBg instanceof ColorDrawable)
                 || ((ColorDrawable) currentBg).getColor() != baseBg;
@@ -64,17 +63,15 @@ public final class ActivityPainter {
 
         int flags = decor.getSystemUiVisibility();
         int newFlags = flags;
-        if (dark) {
+        if (lightBars) {
+            newFlags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                newFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+        } else {
             newFlags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 newFlags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-        } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                newFlags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                newFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             }
         }
         if (newFlags != flags) {

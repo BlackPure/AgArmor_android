@@ -16,7 +16,7 @@
   var EXCLUDE_SEL = [
     'aside', '[data-sidebar]', 'pre', 'code', '.monaco-editor', '.xterm', '.cm-editor',
     '[role="menu"]', '[role="listbox"]', '[role="dialog"]',
-    '#aero-steps-card', '#aero-steps-list', '#aero-toast',
+    '#aero-toast',
     '#aero-sheet-overlay', '#aero-chat-search'
   ].join(',');
 
@@ -31,10 +31,8 @@
       '#aero-reading-bar-fill{width:100%;height:100%;transform-origin:left center;transform:scaleX(0);pointer-events:none;}',
       '#aero-reading-bar-depth{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:18px;opacity:0;pointer-events:none;box-sizing:border-box;z-index:var(--aero-z-reading-bar,2147482988);}',
       '#aero-reading-bar-depth.ag-depth{opacity:1;}',
-      'html:not(.light) #aero-reading-bar-fill,html.dark #aero-reading-bar-fill{background:linear-gradient(90deg,#7da6ff 0%,#ae9aff 52%,#f2a6c8 100%);box-shadow:0 0 8px rgba(125,166,255,0.45);}',
-      'html:not(.light) #aero-reading-bar-depth,html.dark #aero-reading-bar-depth{background:linear-gradient(180deg,rgba(11,16,32,0.58) 0%,rgba(11,16,32,0.18) 58%,rgba(11,16,32,0) 100%);border-top:1px solid rgba(147,183,255,0.14);}',
-      'html.light #aero-reading-bar-fill{background:linear-gradient(90deg,#0284c7 0%,#6366f1 55%,#ec4899 100%);box-shadow:0 0 6px rgba(2,132,199,0.28);}',
-      'html.light #aero-reading-bar-depth{background:linear-gradient(180deg,rgba(255,255,255,0.78) 0%,rgba(255,255,255,0.24) 58%,rgba(255,255,255,0) 100%);border-top:1px solid rgba(15,23,42,0.08);}',
+      '#aero-reading-bar-fill{background:linear-gradient(90deg,var(--aero-accent,#dce4ec) 0%,#b9c3cd 52%,#dce4ec 100%);box-shadow:0 0 8px rgba(220,228,236,0.32);}',
+      '#aero-reading-bar-depth{background:linear-gradient(180deg,rgba(18,20,23,0.58) 0%,rgba(18,20,23,0.18) 58%,rgba(18,20,23,0) 100%);border-top:1px solid rgba(255,255,255,0.10);}',
       '@media (prefers-reduced-motion:no-preference){#aero-reading-bar,#aero-reading-bar-depth{transition:opacity 240ms cubic-bezier(.22,1,.36,1);}#aero-reading-bar-fill{transition:transform 80ms linear;}}',
       '@media (prefers-reduced-motion:reduce){#aero-reading-bar,#aero-reading-bar-depth,#aero-reading-bar-fill{transition:none !important;}}'
     ].join('\n');

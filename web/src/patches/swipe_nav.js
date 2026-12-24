@@ -17,7 +17,7 @@
   var GENERIC_TITLE_RE = /^(?:Jetski(?:\s+Web)?|Antigravity|AgArmor|AGY)$/i;
   var LOCK_DIST = 14, TRIGGER_DIST = 68, HAPTIC_HYST = 10, FLICK_DIST = 42, FLICK_VEL = 0.55, RATIO = 1.55, WIDE_BP = 900;
   var TRAIL_W = 76, TRAIL_H = 220;
-  var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-steps-card, #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-media-lightbox, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, #aero-chat-search, [data-aero-msg-actions], [data-aero-code-bar], .aero-code-pre, [data-no-swipe], .monaco-editor, .xterm, .aero-md-table-wrap';
+  var BLOCKED_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="slider"], #aero-pill, #aero-conn-pill, #aero-sheet-overlay, #aero-media-lightbox, #aero-quick-chips, #aero-scroll-fab, #aero-toast, #aero-composer-meta, #aero-chat-search, [data-aero-msg-actions], [data-aero-code-bar], .aero-code-pre, [data-no-swipe], .monaco-editor, .xterm, .aero-md-table-wrap';
   var lastConv = '', lastTitle = '', track = null, hapticArmed = false, nodes = null, convTimer = null;
 
   function sanitizeTitle(raw) {
@@ -102,18 +102,11 @@
     st.id = STYLE_ID;
     st.textContent =
       '#aero-swipe-trail{position:fixed;top:0;width:' + TRAIL_W + 'px;height:' + TRAIL_H + 'px;z-index:2147482984;pointer-events:none;overflow:visible;opacity:0;transition:opacity .12s ease;}' +
-      'html:not(.light) #aero-swipe-trail path,html.dark #aero-swipe-trail path{fill:rgba(125,166,255,.20);stroke:rgba(147,183,255,.52);stroke-width:1.5;transition:fill .12s ease,stroke .12s ease;}' +
-      'html:not(.light) #aero-swipe-trail.ag-ready path,html.dark #aero-swipe-trail.ag-ready path{fill:var(--aero-accent-soft,rgba(174,154,255,.30));stroke:var(--aero-accent-2,#ae9aff);}' +
-      'html.light #aero-swipe-trail path{fill:rgba(2,132,199,.14);stroke:rgba(2,132,199,.45);stroke-width:1.5;transition:fill .12s ease,stroke .12s ease;}' +
-      'html.light #aero-swipe-trail.ag-ready path{fill:var(--aero-accent-soft,rgba(2,132,199,.24));stroke:var(--aero-accent,#0284c7);}' +
-      '#aero-swipe-pill{position:fixed;top:50%;z-index:2147482985;pointer-events:none;width:38px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;opacity:0;transform:translate3d(0,-50%,0) scale(.84);backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%);transition:opacity .12s ease,border-color .12s ease,background .12s ease,box-shadow .12s ease;}' +
-      'html:not(.light) #aero-swipe-pill,html.dark #aero-swipe-pill{background:rgba(15,23,44,.86);border:1px solid rgba(147,183,255,.32);color:#cfe0ff;box-shadow:0 8px 24px rgba(4,8,20,.52),inset 0 1px 0 rgba(255,255,255,.14);}' +
-      'html:not(.light) #aero-swipe-pill.ag-ready,html.dark #aero-swipe-pill.ag-ready,html:not(.light) #aero-swipe-pill.aero-swipe-haptic,html.dark #aero-swipe-pill.aero-swipe-haptic{background:rgba(26,40,76,.94);border-color:var(--aero-accent-border,rgba(147,183,255,.85));color:#ffffff;box-shadow:0 0 18px var(--aero-accent-glow,rgba(125,166,255,.55));}' +
-      'html.light #aero-swipe-pill{background:rgba(255,255,255,.90);border:1px solid rgba(15,23,42,.18);color:#0f172a;box-shadow:0 8px 22px rgba(15,23,42,.16);}' +
-      'html.light #aero-swipe-pill.ag-ready,html.light #aero-swipe-pill.aero-swipe-haptic{background:var(--aero-accent,#0284c7);border-color:var(--aero-accent,#0284c7);color:#ffffff;box-shadow:0 0 16px var(--aero-accent-glow,rgba(2,132,199,.38));}' +
-      '#aero-swipe-hint{position:fixed;top:50%;z-index:2147482986;pointer-events:none;box-sizing:border-box;font-family:\'Aero Comfortaa\',\'Comfortaa\',system-ui,-apple-system,sans-serif;font-size:11px;font-weight:600;line-height:1.2;max-width:168px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 10px;border-radius:12px;opacity:0;transform:translate3d(0,-50%,0);transition:opacity .12s ease,border-color .12s ease;}' +
-      'html:not(.light) #aero-swipe-hint,html.dark #aero-swipe-hint{background:rgba(15,23,44,.90);border:1px solid var(--aero-accent-soft,rgba(147,183,255,.28));color:#dce8ff;box-shadow:0 6px 18px rgba(4,8,20,.48);}' +
-      'html.light #aero-swipe-hint{background:rgba(255,255,255,.94);border:1px solid var(--aero-accent-soft,rgba(15,23,42,.14));color:#0f172a;box-shadow:0 6px 16px rgba(15,23,42,.14);}' +
+      '#aero-swipe-trail path{fill:rgba(220,228,236,.16);stroke:rgba(220,228,236,.42);stroke-width:1.5;transition:fill .12s ease,stroke .12s ease;}' +
+      '#aero-swipe-trail.ag-ready path{fill:rgba(220,228,236,.24);stroke:#dce4ec;}' +
+      '#aero-swipe-pill{position:fixed;top:50%;z-index:2147482985;pointer-events:none;width:38px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;opacity:0;transform:translate3d(0,-50%,0) scale(.84);backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%);transition:opacity .12s ease,border-color .12s ease,background .12s ease,box-shadow .12s ease;background:rgba(27,31,36,.92);border:1px solid rgba(255,255,255,.16);color:#f2f4f7;box-shadow:0 8px 24px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.08);}' +
+      '#aero-swipe-pill.ag-ready,#aero-swipe-pill.aero-swipe-haptic{background:#2e353e;border-color:#dce4ec;color:#f2f4f7;box-shadow:0 0 14px rgba(220,228,236,.28);}' +
+      '#aero-swipe-hint{position:fixed;top:50%;z-index:2147482986;pointer-events:none;box-sizing:border-box;font-family:\'Aero Comfortaa\',\'Comfortaa\',system-ui,-apple-system,sans-serif;font-size:11px;font-weight:600;line-height:1.2;max-width:168px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 10px;border-radius:12px;opacity:0;transform:translate3d(0,-50%,0);transition:opacity .12s ease,border-color .12s ease;background:rgba(27,31,36,.94);border:1px solid rgba(255,255,255,.14);color:#f2f4f7;box-shadow:0 6px 18px rgba(0,0,0,.48);}' +
       '@media (prefers-reduced-motion:reduce){#aero-swipe-pill,#aero-swipe-trail,#aero-swipe-trail path,#aero-swipe-hint{transition:none!important;}}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -206,8 +199,6 @@
     try {
       if (window.__agMediaLightbox && window.__agMediaLightbox.isOpen && window.__agMediaLightbox.isOpen()) return true;
       if (window.__agControlSheet && window.__agControlSheet.isOpen && window.__agControlSheet.isOpen()) return true;
-      var sc = document.getElementById('aero-steps-card');
-      if (sc && sc.classList.contains('ag-dragging')) return true;
     } catch (_) {}
     return false;
   }

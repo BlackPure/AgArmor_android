@@ -25,8 +25,8 @@
     error: [22, 40, 22, 40, 16]
   };
 
-  var TAP_TICK_SEL = '#aero-pill,#aero-steps-head,[role="tab"],[role="menuitem"],[data-aero-code-bar] button,[data-aero-code-expand]';
-  var AERO_PULSE_SEL = '#aero-pill,#aero-steps-head,[data-aero-code-bar] button,[data-aero-code-expand],#aero-scroll-fab';
+  var TAP_TICK_SEL = '#aero-pill,[role="tab"],[role="menuitem"],[data-aero-code-bar] button,[data-aero-code-expand]';
+  var AERO_PULSE_SEL = '#aero-pill,[data-aero-code-bar] button,[data-aero-code-expand],#aero-scroll-fab';
 
   var enabled = readStoredEnabled();
   var lastTriggerMs = 0;
@@ -58,8 +58,7 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent = [
-      'html:not(.light) .' + ACK_CLASS + ',html.dark .' + ACK_CLASS + ',html:not(.light) #aero-pill.' + ACK_CLASS + ',html.dark #aero-pill.' + ACK_CLASS + ',html:not(.light) #aero-scroll-fab.' + ACK_CLASS + ',html.dark #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px var(--aero-accent-glow,rgba(125,166,255,0.52)),0 0 12px var(--aero-accent-soft,rgba(125,166,255,0.24));}',
-      'html.light .' + ACK_CLASS + ',html.light #aero-pill.' + ACK_CLASS + ',html.light #aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px var(--aero-accent-glow,rgba(2,132,199,0.38)),0 0 10px var(--aero-accent-soft,rgba(2,132,199,0.18));}',
+      '.' + ACK_CLASS + ',#aero-pill.' + ACK_CLASS + ',#aero-scroll-fab.' + ACK_CLASS + '{box-shadow:0 0 0 2px var(--aero-accent-glow,rgba(220,228,236,0.40)),0 0 12px var(--aero-accent-soft,rgba(220,228,236,0.16));}',
       '@media (prefers-reduced-motion:no-preference){.' + ACK_CLASS + ',#aero-pill.' + ACK_CLASS + ',#aero-scroll-fab.' + ACK_CLASS + '{transition:box-shadow 140ms ease-out;}}',
       '@media (prefers-reduced-motion:reduce){.' + ACK_CLASS + ',#aero-pill.' + ACK_CLASS + ',#aero-scroll-fab.' + ACK_CLASS + '{transition:none!important;}}'
     ].join('\n');

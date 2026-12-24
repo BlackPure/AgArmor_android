@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import zipfile
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -139,11 +140,16 @@ def _build_web_bundles(web_src):
     node = _find_node()
     if node:
         print("[web] node --check:")
-        for rel, dest, _ in bundles:
-            subprocess.check_call([node, "--check", dest])
-            print(f"  ok   {rel}")
-        subprocess.check_call([node, "--check", main_dst])
-        print("  ok   main.js")
+        with tempfile.TemporaryDirectory(prefix="agy_node_chk_") as tmp_dir:
+            for rel, dest, _ in bundles:
+                tmp_js = os.path.join(tmp_dir, os.path.basename(dest))
+                shutil.copyfile(dest, tmp_js)
+                subprocess.check_call([node, "--check", tmp_js])
+                print(f"  ok   {rel}")
+            tmp_main = os.path.join(tmp_dir, "main.js")
+            shutil.copyfile(main_dst, tmp_main)
+            subprocess.check_call([node, "--check", tmp_main])
+            print("  ok   main.js")
 
 
 def _build_env_assets(project_root):

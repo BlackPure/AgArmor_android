@@ -21,24 +21,21 @@ public final class SplashLoadingHtml {
     }
 
     public static String getLoadingHtml(String foregroundColor, String backgroundColor) {
-        String safeBg = sanitizeHex(backgroundColor, ThemeColors.BG_DARK_HEX);
-        boolean dark = isDarkHex(safeBg);
-        return getLoadingHtml(foregroundColor, safeBg,
-                ThemeColors.accentPaletteHex(dark, ThemeColors.ACCENT_MIDNIGHT));
+        boolean dark = backgroundColor == null || !ThemeColors.isLightThemeColor(backgroundColor);
+        return getLoadingHtml(foregroundColor, backgroundColor,
+                ThemeColors.accentPaletteHex(dark, dark ? ThemeColors.SKIN_DARK : ThemeColors.SKIN_LIGHT));
     }
 
     public static String getLoadingHtml(String foregroundColor, String backgroundColor,
                                         String[] dotColors) {
         String safeBg = sanitizeHex(backgroundColor, ThemeColors.BG_DARK_HEX);
         boolean dark = isDarkHex(safeBg);
-        String safeFg = sanitizeHex(foregroundColor,
-                dark ? ThemeColors.FG_DARK_HEX : ThemeColors.FG_LIGHT_HEX);
-        String[] fallbackPalette = ThemeColors.accentPaletteHex(dark, ThemeColors.ACCENT_MIDNIGHT);
+        String safeFg = sanitizeHex(foregroundColor, dark ? ThemeColors.FG_DARK_HEX : ThemeColors.FG_LIGHT_HEX);
+        String[] fallbackPalette = ThemeColors.accentPaletteHex(dark, dark ? ThemeColors.SKIN_DARK : ThemeColors.SKIN_LIGHT);
         String d1 = resolveDot(dotColors, 0, fallbackPalette[0]);
         String d2 = resolveDot(dotColors, 1, fallbackPalette[1]);
         String d3 = resolveDot(dotColors, 2, fallbackPalette[2]);
-        String halo = hexToRgba(d1, dark ? "0.11" : "0.07");
-        String dotOpacity = dark ? "0.85" : "0.78";
+        String dotOpacity = dark ? "0.88" : "0.90";
 
         return "<!DOCTYPE html>\n"
                 + "<html>\n"
@@ -51,14 +48,13 @@ public final class SplashLoadingHtml {
                 + "    --d1: " + d1 + ";\n"
                 + "    --d2: " + d2 + ";\n"
                 + "    --d3: " + d3 + ";\n"
-                + "    --halo: " + halo + ";\n"
                 + "  }\n"
                 + "  html, body {\n"
                 + "    margin: 0;\n"
                 + "    padding: 0;\n"
                 + "    height: 100%;\n"
                 + "    width: 100%;\n"
-                + "    background: radial-gradient(circle at 50% 50%, var(--halo) 0%, transparent 48%), var(--bg);\n"
+                + "    background: var(--bg);\n"
                 + "    color: var(--fg);\n"
                 + "    display: flex;\n"
                 + "    align-items: center;\n"
@@ -86,9 +82,9 @@ public final class SplashLoadingHtml {
                 + "    border-radius: 50%;\n"
                 + "    animation: dot-bounce 1.6s ease-in-out infinite;\n"
                 + "  }\n"
-                + "  .dot-1 { background-color: var(--d1); box-shadow: 0 0 6px var(--d1); }\n"
-                + "  .dot-2 { background-color: var(--d2); box-shadow: 0 0 6px var(--d2); }\n"
-                + "  .dot-3 { background-color: var(--d3); box-shadow: 0 0 6px var(--d3); }\n"
+                + "  .dot-1 { background-color: var(--d1); }\n"
+                + "  .dot-2 { background-color: var(--d2); }\n"
+                + "  .dot-3 { background-color: var(--d3); }\n"
                 + "  @media (prefers-reduced-motion: reduce) {\n"
                 + "    .animate-dot-bounce {\n"
                 + "      animation: none;\n"

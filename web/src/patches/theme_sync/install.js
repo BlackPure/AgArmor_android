@@ -1,5 +1,5 @@
 /**
- * patches/theme_sync/install.js - observe class/storage changes.
+ * patches/theme_sync/install.js - observe skin/storage changes and sync native Android.
  */
 function install() {
   if (state.installed) return;
@@ -9,7 +9,7 @@ function install() {
     try {
       state.observer = new MutationObserver(function () { notify(); });
       state.observer.observe(doc.documentElement, {
-        attributes: true, attributeFilter: ['class']
+        attributes: true, attributeFilter: ['data-ag-skin', 'class']
       });
       if (doc.body) {
         state.observer.observe(doc.body, {
@@ -35,13 +35,8 @@ function install() {
       window.addEventListener('storage', function () { notify(); }, false);
       state.storageBound = true;
     }
-    if (window.matchMedia) {
-      var mql = window.matchMedia('(prefers-color-scheme: dark)');
-      if (mql.addEventListener) {
-        mql.addEventListener('change', function () { notify(); });
-      }
-    }
   } catch (e) { /* ignore */ }
 
+  window.__agOnSystemThemeChanged = function () { notify(); };
   notify();
 }

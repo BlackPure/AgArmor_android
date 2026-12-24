@@ -33,16 +33,24 @@ public final class AppHtmlInjector {
             endpoints.put("core", base);
             endpoints.put("core_http", base);
             endpoints.put("enginePort", bridge.getEnginePort());
+            String resolvedTheme = theme != null ? theme.getTheme() : "dark";
+            String hostSkin = theme != null ? theme.getAccent() : "dark";
+            String hostTheme;
+            if (theme != null && theme.mode() == com.agy.theme.ThemeColors.MODE_LIGHT) {
+                hostTheme = "light";
+            } else if (theme != null && theme.mode() == com.agy.theme.ThemeColors.MODE_SYSTEM) {
+                hostTheme = "system";
+            } else {
+                hostTheme = "dark";
+            }
             boot = "<meta http-equiv=\"Content-Security-Policy\" content=\"" + CSP + "\">"
                     + "<script>(function(){"
                     + "window.__APP_CONFIG__=" + config.toString() + ";"
                     + "window.__AG_ENDPOINTS__=" + endpoints.toString() + ";"
                     + "window.__AG_CSRF__=" + JSONObject.quote(bridge.getCsrfToken()) + ";"
-                    + "window.__AG_HOST_THEME__="
-                    + JSONObject.quote(theme != null && theme.mode() == com.agy.theme.ThemeColors.MODE_DARK ? "dark"
-                            : (theme != null && theme.mode() == com.agy.theme.ThemeColors.MODE_LIGHT ? "light" : "system")) + ";"
-                    + "window.__AG_RESOLVED_THEME__="
-                    + JSONObject.quote(theme != null ? theme.getTheme() : "light") + ";"
+                    + "window.__AG_HOST_THEME__=" + JSONObject.quote(hostTheme) + ";"
+                    + "window.__AG_RESOLVED_THEME__=" + JSONObject.quote(resolvedTheme) + ";"
+                    + "window.__AG_HOST_SKIN__=" + JSONObject.quote(hostSkin) + ";"
                     + "window.__AG_NATIVE_BRIDGE_TOKEN__="
                     + JSONObject.quote(bridge.getBlobBridgeToken()) + ";"
                     + "window.AndroidBridge=window.Android;"

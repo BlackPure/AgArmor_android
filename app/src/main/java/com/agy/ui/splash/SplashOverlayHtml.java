@@ -18,11 +18,10 @@ public final class SplashOverlayHtml {
     /** Transient status (e.g. auto-restart in progress): message, optional Retry. */
     public static void show(WebView splashView, String title, String message,
                             String foregroundColor, String backgroundColor, boolean retryable) {
-        String safeBg = sanitizeHex(backgroundColor, ThemeColors.BG_DARK_HEX);
-        boolean dark = isDarkHex(safeBg);
-        show(splashView, title, message, foregroundColor, safeBg, retryable,
-                ThemeColors.accentHex(dark, ThemeColors.ACCENT_MIDNIGHT),
-                ThemeColors.accentInkHex(dark, ThemeColors.ACCENT_MIDNIGHT));
+        boolean dark = backgroundColor == null || !ThemeColors.isLightThemeColor(backgroundColor);
+        show(splashView, title, message, foregroundColor, backgroundColor, retryable,
+                dark ? ThemeColors.ACCENT_DARK_HEX : ThemeColors.ACCENT_LIGHT_HEX,
+                dark ? ThemeColors.ACCENT_INK_HEX : ThemeColors.ACCENT_INK_LIGHT_HEX);
     }
 
     public static void show(WebView splashView, String title, String message,
@@ -40,11 +39,10 @@ public final class SplashOverlayHtml {
     public static String getOverlayHtml(String title, String message,
                                         String foregroundColor, String backgroundColor,
                                         boolean retryable) {
-        String safeBg = sanitizeHex(backgroundColor, ThemeColors.BG_DARK_HEX);
-        boolean dark = isDarkHex(safeBg);
-        return getOverlayHtml(title, message, foregroundColor, safeBg, retryable,
-                ThemeColors.accentHex(dark, ThemeColors.ACCENT_MIDNIGHT),
-                ThemeColors.accentInkHex(dark, ThemeColors.ACCENT_MIDNIGHT));
+        boolean dark = backgroundColor == null || !ThemeColors.isLightThemeColor(backgroundColor);
+        return getOverlayHtml(title, message, foregroundColor, backgroundColor, retryable,
+                dark ? ThemeColors.ACCENT_DARK_HEX : ThemeColors.ACCENT_LIGHT_HEX,
+                dark ? ThemeColors.ACCENT_INK_HEX : ThemeColors.ACCENT_INK_LIGHT_HEX);
     }
 
     public static String getOverlayHtml(String title, String message,
@@ -53,19 +51,16 @@ public final class SplashOverlayHtml {
                                         String accentHex, String accentInkHex) {
         String safeBg = sanitizeHex(backgroundColor, ThemeColors.BG_DARK_HEX);
         boolean dark = isDarkHex(safeBg);
-        String safeFg = sanitizeHex(foregroundColor,
-                dark ? ThemeColors.FG_DARK_HEX : ThemeColors.FG_LIGHT_HEX);
-        String safeAccent = sanitizeHex(accentHex,
-                ThemeColors.accentHex(dark, ThemeColors.ACCENT_MIDNIGHT));
-        String safeInk = sanitizeHex(accentInkHex,
-                ThemeColors.accentInkHex(dark, ThemeColors.ACCENT_MIDNIGHT));
+        String safeFg = sanitizeHex(foregroundColor, dark ? ThemeColors.FG_DARK_HEX : ThemeColors.FG_LIGHT_HEX);
+        String safeAccent = sanitizeHex(accentHex, dark ? ThemeColors.ACCENT_DARK_HEX : ThemeColors.ACCENT_LIGHT_HEX);
+        String safeInk = sanitizeHex(accentInkHex, dark ? ThemeColors.ACCENT_INK_HEX : ThemeColors.ACCENT_INK_LIGHT_HEX);
 
-        String retryBg = dark ? safeAccent : safeInk;
-        String retryFg = dark ? safeInk : "#ffffff";
-        String halo = hexToRgba(safeAccent, dark ? "0.12" : "0.07");
-        String secBorder = hexToRgba(safeAccent, dark ? "0.38" : "0.34");
-        String secBg = hexToRgba(safeAccent, dark ? "0.10" : "0.06");
-        String focusRing = dark ? safeAccent : safeInk;
+        String retryBg = dark ? "#1b1f24" : "#ffffff";
+        String retryFg = safeFg;
+        String retryBorder = safeAccent;
+        String secBorder = dark ? "rgba(255,255,255,0.14)" : "rgba(23,23,21,0.16)";
+        String secBg = dark ? "rgba(255,255,255,0.05)" : "rgba(23,23,21,0.05)";
+        String focusRing = safeAccent;
 
         String safeTitle = escape(title == null ? "Antigravity" : title);
         String safe = escape(message == null ? "unknown error" : message);
@@ -85,7 +80,7 @@ public final class SplashOverlayHtml {
                 + "    margin: 0;\n"
                 + "    padding: 24px;\n"
                 + "    box-sizing: border-box;\n"
-                + "    background: radial-gradient(circle at 50% 35%, " + halo + " 0%, transparent 55%), " + safeBg + ";\n"
+                + "    background: " + safeBg + ";\n"
                 + "    color: " + safeFg + ";\n"
                 + "    font-family: system-ui, -apple-system, sans-serif;\n"
                 + "    display: flex;\n"
@@ -128,7 +123,7 @@ public final class SplashOverlayHtml {
                 + "  .retry {\n"
                 + "    color: " + retryFg + ";\n"
                 + "    background: " + retryBg + ";\n"
-                + "    border: none;\n"
+                + "    border: 1px solid " + retryBorder + ";\n"
                 + "  }\n"
                 + "  .sec {\n"
                 + "    color: " + safeFg + ";\n"

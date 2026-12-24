@@ -73,7 +73,7 @@
         <activity
             android:name="com.agy.ui.MainActivity"
             android:exported="false"
-            android:theme="@style/SplashTheme"
+            android:theme="@style/SplashThemeDark"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode|density"
             android:windowSoftInputMode="adjustResize" />

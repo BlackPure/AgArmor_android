@@ -1,34 +1,29 @@
 /**
- * patches/accent_themes.js - UX-17 Aero Control Sheet Live Diagnostics & Custom Accent Presets:
- *   - Persisted CSS custom-property accent presets (midnight, emerald, amber, rose) in dark & light modes
- *   - Injects Accent Palette, Quick Search toggle, and Live Diagnostics + Copy card into #aero-sheet
- *   - Pure ES5 IIFE, textContent-only DOM, zero polling, zero layout thrash, sanitized diagnostics export
+ * patches/accent_themes.js - AgArmor Control Sheet Quick Search, 4-Skin API & Live Diagnostics (ES5):
+ *   - Supports all 4 calibrated skins (light / dark / neon / mint) via CSS vars from aero_ui.js
+ *   - Injects Quick Search toggle and Live Diagnostics + Copy card into #aero-sheet
+ *   - Pure ES5 IIFE, textContent-only DOM, zero polling, preserves window.__agAccentThemes API
  */
 (function () {
   'use strict';
   if (window.__AG_ACCENT_THEMES__) return;
   window.__AG_ACCENT_THEMES__ = true;
 
-  var STYLE_ID = 'aero-accent-themes-style', STORAGE_KEY = 'aero_accent_preset';
+  var STYLE_ID = 'aero-accent-themes-style';
   var OVERLAY_ID = 'aero-sheet-overlay', STATUS_URL = '/__agarmor_status', UI_ATTR = 'data-aero-accent-ui';
-  var DEFAULT_ID = 'midnight', COPY_RESET_MS = 1500, TOAST_MS = 1800;
+  var COPY_RESET_MS = 1500, TOAST_MS = 1800;
 
   var PRESET_LIST = [
-    { id: 'midnight', label: 'Midnight', name: 'Aero Midnight', dark: ['#7da6ff', '#ae9aff', '#f2a6c8', 'rgba(125,166,255,0.26)', '#cfe0ff', 'rgba(125,166,255,0.52)'], light: ['#0284c7', '#6366f1', '#ec4899', 'rgba(2,132,199,0.14)', '#0284c7', 'rgba(2,132,199,0.38)', '#0369a1'] },
-    { id: 'emerald', label: 'Emerald', name: 'Emerald Terminal', dark: ['#34d399', '#2dd4bf', '#a7f3d0', 'rgba(52,211,153,0.22)', '#a7f3d0', 'rgba(52,211,153,0.48)'], light: ['#059669', '#0d9488', '#10b981', 'rgba(5,150,105,0.13)', '#059669', 'rgba(5,150,105,0.35)', '#047857'] },
-    { id: 'amber', label: 'Amber', name: 'Amber Dusk', dark: ['#fbbf24', '#fb923c', '#f472b6', 'rgba(251,191,36,0.22)', '#fde68a', 'rgba(251,191,36,0.48)'], light: ['#d97706', '#ea580c', '#db2777', 'rgba(217,119,6,0.13)', '#d97706', 'rgba(217,119,6,0.35)', '#b45309'] },
-    { id: 'rose', label: 'Rose', name: 'Rose Quartz', dark: ['#f472b6', '#c084fc', '#7da6ff', 'rgba(244,114,182,0.22)', '#fbcfe8', 'rgba(244,114,182,0.48)'], light: ['#db2777', '#9333ea', '#2563eb', 'rgba(219,39,119,0.13)', '#db2777', 'rgba(219,39,119,0.35)', '#be123c'] }
+    { id: 'light', label: 'Light', name: 'Ink-on-Paper' },
+    { id: 'dark', label: 'Dark', name: 'Obsidian Graphite' },
+    { id: 'neon', label: 'Neon', name: 'Midnight Aurora' },
+    { id: 'mint', label: 'Mint', name: 'Matte Dark Mint' }
   ];
-  var PRESET_MAP = {};
-  for (var pi = 0; pi < PRESET_LIST.length; pi++) PRESET_MAP[PRESET_LIST[pi].id] = PRESET_LIST[pi];
 
-  var currentPreset = DEFAULT_ID, cachedStatus = null, statusFetching = false;
+  var cachedStatus = null, statusFetching = false;
   var bodyObserver = null, overlayObserver = null, watchedOverlay = null, toastTimer = 0, ui = null;
 
   function lsGet(k) { try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (_) { return null; } }
-  function lsSet(k, v) { try { if (window.localStorage) window.localStorage.setItem(k, String(v)); } catch (_) {} }
-  function syncNativeAccent(preset) { try { if (window.Android && typeof window.Android.setAccent === 'function') window.Android.setAccent(preset); } catch (_) {} }
-  function readNativeAccent() { try { return (window.Android && typeof window.Android.getAccent === 'function') ? window.Android.getAccent() : null; } catch (_) { return null; } }
   function haptic(kind) { try { if (window.__agHaptics && typeof window.__agHaptics.trigger === 'function') window.__agHaptics.trigger(kind || 'tick'); } catch (_) {} }
   function cleanInt(v) { var n = parseInt(v, 10); return isFinite(n) && n >= 0 ? n : 0; }
   function setPressed(node, on) { if (node) node.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -42,48 +37,17 @@
     var s = String(v == null ? '' : v).replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '').replace(/https?:\/\/\S+/gi, '[redacted-url]').replace(/\?[^\s]+/g, '');
     return (maxLen && s.length > maxLen) ? s.slice(0, maxLen) : s;
   }
-  function normalizePreset(id) { var norm = typeof id === 'string' ? id.replace(/^\s+|\s+$/g, '').toLowerCase() : ''; return Object.prototype.hasOwnProperty.call(PRESET_MAP, norm) ? norm : DEFAULT_ID; }
-  function readTheme() {
-    var r = document.documentElement;
-    if (r && r.classList) { if (r.classList.contains('light')) return 'light'; if (r.classList.contains('dark')) return 'dark'; }
-    return lsGet('aero_theme_mode') === 'light' ? 'light' : 'dark';
-  }
-
-  function buildPresetVars() {
-    var lines = [], i, p, d, l, selD, selL;
-    for (i = 0; i < PRESET_LIST.length; i++) {
-      p = PRESET_LIST[i]; d = p.dark; l = p.light;
-      selD = p.id === DEFAULT_ID
-        ? 'html:not(.light),html.dark,html:not(.light)[data-aero-accent="midnight"],html.dark[data-aero-accent="midnight"]'
-        : 'html:not(.light)[data-aero-accent="' + p.id + '"],html.dark[data-aero-accent="' + p.id + '"]';
-      selL = p.id === DEFAULT_ID
-        ? 'html.light,html.light[data-aero-accent="midnight"]'
-        : 'html.light[data-aero-accent="' + p.id + '"]';
-      lines.push(selD + '{--aero-accent:' + d[0] + ';--aero-accent-2:' + d[1] + ';--aero-accent-3:' + d[2] + ';--aero-accent-soft:' + d[3] + ';--aero-accent-border:' + d[4] + ';--aero-accent-glow:' + d[5] + ';}');
-      lines.push(selL + '{--aero-accent:' + l[0] + ';--aero-accent-2:' + l[1] + ';--aero-accent-3:' + l[2] + ';--aero-accent-soft:' + l[3] + ';--aero-accent-border:' + l[4] + ';--aero-accent-glow:' + l[5] + ';--aero-accent-ink:' + l[6] + ';}');
-    }
-    return lines.join('\n');
-  }
 
   function buildStyles() {
     return [
-      buildPresetVars(),
-      '#aero-pill .aero-dot,.ag-sh-dot{background:linear-gradient(135deg,var(--aero-accent),var(--aero-accent-2),var(--aero-accent-3));box-shadow:0 0 8px var(--aero-accent-glow);}',
-      '#aero-steps-card:not(.ag-all-done) #aero-steps-dot{background:linear-gradient(135deg,var(--aero-accent),var(--aero-accent-2),var(--aero-accent-3))!important;box-shadow:0 0 7px var(--aero-accent-glow);}',
-      'html:not(.light) #aero-reading-bar-fill,html.dark #aero-reading-bar-fill,html.light #aero-reading-bar-fill{background:linear-gradient(90deg,var(--aero-accent) 0%,var(--aero-accent-2) 52%,var(--aero-accent-3) 100%);box-shadow:0 0 8px var(--aero-accent-glow);}',
-      'html:not(.light) blockquote,html.dark blockquote,html.light blockquote{border-left-color:var(--aero-accent);}',
-      'html:not(.light) .ag-seg-btn[aria-pressed="true"],html.dark .ag-seg-btn[aria-pressed="true"],html:not(.light) .ag-tog-btn[aria-pressed="true"],html.dark .ag-tog-btn[aria-pressed="true"]{background:var(--aero-accent-soft);border-color:var(--aero-accent-border);color:#fff;}',
-      'html.light .ag-seg-btn[aria-pressed="true"],html.light .ag-tog-btn[aria-pressed="true"]{background:var(--aero-accent-soft);border-color:var(--aero-accent-border);color:var(--aero-accent-ink,var(--aero-accent));}',
-      'html:not(.light) .ag-sh-btn:focus-visible,html.dark .ag-sh-btn:focus-visible,html.light .ag-sh-btn:focus-visible,html:not(.light) .ag-seg-btn:focus-visible,html.dark .ag-seg-btn:focus-visible,html.light .ag-seg-btn:focus-visible,html:not(.light) .ag-tog-btn:focus-visible,html.dark .ag-tog-btn:focus-visible,html.light .ag-tog-btn:focus-visible,.ag-accent-btn:focus-visible,#aero-chat-search .aero-search-input:focus-visible,#aero-chat-search .aero-search-btn:focus-visible{outline:2px solid var(--aero-accent);outline-offset:2px;}',
-      'html:not(.light) .aero-search-hit.ag-active,html.dark .aero-search-hit.ag-active{outline:1.5px solid var(--aero-accent-3);}html.light .aero-search-hit.ag-active{outline:1.5px solid var(--aero-accent);}',
-      '.ag-accent-ui{display:flex;flex-direction:column;gap:8px;width:100%;}.ag-accent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;}',
-      '.ag-accent-btn{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-height:40px;padding:0 11px;border-radius:12px;border:1px solid transparent;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation;box-sizing:border-box;transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease;}',
-      'html:not(.light) .ag-accent-btn,html.dark .ag-accent-btn{background:rgba(147,183,255,0.07);border-color:rgba(147,183,255,0.18);color:#edf3ff;}html.light .ag-accent-btn{background:rgba(15,23,42,0.04);border-color:rgba(15,23,42,0.12);color:#0f172a;}',
-      'html:not(.light) .ag-accent-btn[aria-pressed="true"],html.dark .ag-accent-btn[aria-pressed="true"]{background:var(--aero-accent-soft);border-color:var(--aero-accent-border);color:#fff;}html.light .ag-accent-btn[aria-pressed="true"]{background:var(--aero-accent-soft);border-color:var(--aero-accent-border);color:var(--aero-accent-ink,var(--aero-accent));}',
-      '.ag-accent-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;}.ag-accent-dot[data-swatch="midnight"]{background:linear-gradient(135deg,#7da6ff,#ae9aff,#f2a6c8);}.ag-accent-dot[data-swatch="emerald"]{background:linear-gradient(135deg,#34d399,#2dd4bf,#a7f3d0);}.ag-accent-dot[data-swatch="amber"]{background:linear-gradient(135deg,#fbbf24,#fb923c,#f472b6);}.ag-accent-dot[data-swatch="rose"]{background:linear-gradient(135deg,#f472b6,#c084fc,#7da6ff);}',
-      '.ag-diag-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;}.ag-diag-copy{flex:0 0 auto;min-height:40px;}.ag-diag-summary{font-size:11px;line-height:1.45;word-break:break-word;margin-top:2px;}',
-      'html:not(.light) .ag-diag-summary,html.dark .ag-diag-summary{color:#8fa6cf;}html.light .ag-diag-summary{color:#475569;}',
-      '@media (prefers-reduced-motion:reduce){.ag-accent-btn{transition:none!important;}}'
+      '#aero-pill .aero-dot,.ag-sh-dot{background:var(--outline-border,#e8e6df);box-shadow:0 0 0 2px var(--onyx-key,rgba(232,230,223,.16));}',
+      '#aero-reading-bar-fill{background:var(--outline-border,#e8e6df);}',
+      'blockquote{border-left-color:var(--active-border,var(--outline-border));}',
+      '.ag-seg-btn[aria-pressed="true"],.ag-tog-btn[aria-pressed="true"]{background:var(--card,#1b1f24);border-color:var(--outline-border,#e8e6df);color:var(--foreground,#f2f4f7);}',
+      '.ag-sh-btn:focus-visible,.ag-seg-btn:focus-visible,.ag-tog-btn:focus-visible,#aero-chat-search .aero-search-input:focus-visible,#aero-chat-search .aero-search-btn:focus-visible{outline:2px solid var(--focus,#e8e6df);outline-offset:2px;}',
+      '.aero-search-hit.ag-active{outline:1.5px solid var(--outline-border,#e8e6df);}',
+      '.ag-accent-ui{display:flex;flex-direction:column;gap:8px;width:100%;}',
+      '.ag-diag-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;}.ag-diag-copy{flex:0 0 auto;min-height:40px;}.ag-diag-summary{font-size:11px;line-height:1.45;word-break:break-word;margin-top:2px;color:var(--muted-foreground,#808b98);}'
     ].join('\n');
   }
 
@@ -101,6 +65,30 @@
     toast.textContent = clean; toast.classList.add('show');
     if (toastTimer) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { toastTimer = 0; if (toast) toast.classList.remove('show'); }, TOAST_MS);
+  }
+
+  function getPreset() {
+    if (window.__agSkin && typeof window.__agSkin.get === 'function') return window.__agSkin.get();
+    var r = document.documentElement && document.documentElement.getAttribute('data-ag-skin');
+    return r || lsGet('aero_theme_skin') || 'dark';
+  }
+
+  function setPreset(id) {
+    var skin = id;
+    if (window.__agSkin && typeof window.__agSkin.apply === 'function') {
+      skin = window.__agSkin.apply(id || getPreset(), !!id, !!id);
+    } else {
+      skin = id || 'dark';
+    }
+    if (document.documentElement) document.documentElement.setAttribute('data-aero-accent', skin);
+    refreshUi();
+    return skin;
+  }
+
+  function listPresets() {
+    var out = [];
+    for (var i = 0; i < PRESET_LIST.length; i++) out.push({ id: PRESET_LIST[i].id, label: PRESET_LIST[i].label, name: PRESET_LIST[i].name });
+    return out;
   }
 
   function readConnState() { try { if (window.__agConnHud && typeof window.__agConnHud.getState === 'function') return cleanStr(window.__agConnHud.getState(), 24) || 'unknown'; } catch (_) {} return 'n/a'; }
@@ -125,12 +113,12 @@
     return 'n/a';
   }
   function readPrefsSafe() {
-    var out = { theme: readTheme(), density: lsGet('aero_density') === 'compact' ? 'compact' : 'cozy', fontScale: parseFloat(lsGet('aero_font_scale') || '1') || 1, swipeEnabled: !(lsGet('aero_swipe_enabled') === '0' || lsGet('aero_swipe_enabled') === 'false'), hapticsEnabled: !(lsGet('aero_haptics_enabled') === '0' || lsGet('aero_haptics_enabled') === 'false') };
+    var out = { theme: getPreset(), density: lsGet('aero_density') === 'compact' ? 'compact' : 'cozy', fontScale: parseFloat(lsGet('aero_font_scale') || '1') || 1, swipeEnabled: !(lsGet('aero_swipe_enabled') === '0' || lsGet('aero_swipe_enabled') === 'false'), hapticsEnabled: !(lsGet('aero_haptics_enabled') === '0' || lsGet('aero_haptics_enabled') === 'false') };
     try {
       if (window.__agControlSheet && typeof window.__agControlSheet.getPrefs === 'function') {
         var p = window.__agControlSheet.getPrefs();
         if (p) {
-          out.theme = p.theme === 'light' ? 'light' : 'dark';
+          out.theme = p.theme || out.theme;
           out.density = p.density === 'compact' ? 'compact' : 'cozy';
           out.fontScale = isFinite(Number(p.fontScale)) ? Number(p.fontScale) : out.fontScale;
           out.swipeEnabled = !!p.swipeEnabled; out.hapticsEnabled = !!p.hapticsEnabled;
@@ -142,7 +130,17 @@
 
   function sanitizeStatus(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    return { coreVersion: cleanStr(raw.coreVersion || 'unknown', 24), port: cleanInt(raw.port), plugins: cleanInt(raw.plugins), shaped: cleanInt(raw.shaped), reframed: cleanInt(raw.reframed), stepsStripped: cleanInt(raw.stepsStripped), hooksHandled: cleanInt(raw.hooksHandled) };
+    return {
+      coreVersion: cleanStr(raw.coreVersion || 'unknown', 24),
+      port: cleanInt(raw.port),
+      frame: cleanStr(raw.frame || 'auto', 16),
+      plugins: cleanInt(raw.plugins),
+      shaped: cleanInt(raw.shaped),
+      reframed: cleanInt(raw.reframed),
+      probeRetries: cleanInt(raw.probeRetries),
+      secretsMoved: cleanInt(raw.secretsMoved),
+      hooksHandled: cleanInt(raw.hooksHandled)
+    };
   }
   function fetchStatusOnDemand() {
     if (statusFetching || typeof window.fetch !== 'function') return;
@@ -169,17 +167,18 @@
     return w + 'x' + h + '@' + dpr;
   }
   function buildSummaryLine() {
-    return readViewportTag() + ' \u00b7 ' + readTheme() + ' \u00b7 ' + currentPreset + ' \u00b7 conn:' + readConnState() + ' \u00b7 msgs:' + readMsgCount();
+    var skin = getPreset();
+    return readViewportTag() + ' \u00b7 ' + skin + ' \u00b7 conn:' + readConnState() + ' \u00b7 msgs:' + readMsgCount();
   }
   function getDiagnostics() {
     var p = readPrefsSafe();
     var lines = [
       'AgArmor Live Diagnostics', 'App: ' + readUaSummary(), 'Viewport: ' + readViewportTag(),
-      'Prefs: theme=' + p.theme + ', accent=' + currentPreset + ', density=' + p.density + ', fontScale=' + p.fontScale + ', swipe=' + (p.swipeEnabled ? 'on' : 'off') + ', haptics=' + (p.hapticsEnabled ? 'on' : 'off'),
+      'Prefs: theme=' + p.theme + ', steps=native, density=' + p.density + ', fontScale=' + p.fontScale + ', swipe=' + (p.swipeEnabled ? 'on' : 'off') + ', haptics=' + (p.hapticsEnabled ? 'on' : 'off'),
       'Runtime: conn=' + readConnState() + ', reading=' + readReadingProgress() + ', msgs=' + readMsgCount() + ', overlays=' + readActiveOverlays()
     ];
     lines.push(cachedStatus
-      ? ('Proxy: core=v' + cachedStatus.coreVersion + ', port=' + cachedStatus.port + ', plugins=' + cachedStatus.plugins + ', shaped=' + cachedStatus.shaped + ', reframed=' + cachedStatus.reframed + ', stepsStripped=' + cachedStatus.stepsStripped + ', hooksHandled=' + cachedStatus.hooksHandled)
+      ? ('Proxy: core=v' + cachedStatus.coreVersion + ', port=' + cachedStatus.port + ', frame=' + cachedStatus.frame + ', plugins=' + cachedStatus.plugins + ', shaped=' + cachedStatus.shaped + ', reframed=' + cachedStatus.reframed + ', probeRetries=' + cachedStatus.probeRetries + ', secretsMoved=' + cachedStatus.secretsMoved + ', hooksHandled=' + cachedStatus.hooksHandled)
       : 'Proxy: unavailable');
     return lines.join('\n');
   }
@@ -214,23 +213,8 @@
     return true;
   }
 
-  function setPreset(id, persist) {
-    var valid = normalizePreset(id); currentPreset = valid;
-    if (document.documentElement) document.documentElement.setAttribute('data-aero-accent', valid);
-    if (persist !== false) lsSet(STORAGE_KEY, valid);
-    syncNativeAccent(valid);
-    refreshUi(); return valid;
-  }
-  function getPreset() { return currentPreset; }
-  function listPresets() {
-    var out = [], i, p;
-    for (i = 0; i < PRESET_LIST.length; i++) { p = PRESET_LIST[i]; out.push({ id: p.id, label: p.label, name: p.name }); }
-    return out;
-  }
-
   function refreshUi() {
     if (!ui) return;
-    for (var i = 0; i < ui.swatches.length; i++) setPressed(ui.swatches[i].btn, ui.swatches[i].id === currentPreset);
     var hasSearch = !!(window.__agChatSearch && typeof window.__agChatSearch.open === 'function' && typeof window.__agChatSearch.close === 'function');
     if (hasSearch) {
       var open = typeof window.__agChatSearch.isOpen === 'function' && !!window.__agChatSearch.isOpen();
@@ -250,20 +234,6 @@
     if (list.querySelector('[' + UI_ATTR + '="1"]')) { refreshUi(); return; }
 
     var wrap = el('div', 'ag-accent-ui'); wrap.setAttribute(UI_ATTR, '1');
-    var accentCard = el('div', 'ag-ctrl-card ag-ctrl-col'), accentInfo = el('div');
-    accentInfo.appendChild(el('div', 'ag-row-lbl', 'Accent Palette')); accentInfo.appendChild(el('div', 'ag-row-sub', 'Custom glass accent preset'));
-    var grid = el('div', 'ag-accent-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Accent preset');
-    var swatches = [];
-    for (var i = 0; i < PRESET_LIST.length; i++) {
-      (function (preset) {
-        var btn = el('button', 'ag-accent-btn'); btn.type = 'button'; btn.setAttribute('data-accent-id', preset.id);
-        var dot = el('span', 'ag-accent-dot'); dot.setAttribute('data-swatch', preset.id); dot.setAttribute('aria-hidden', 'true');
-        btn.appendChild(dot); btn.appendChild(el('span', '', preset.label));
-        btn.addEventListener('click', function () { haptic('tick'); setPreset(preset.id, true); });
-        grid.appendChild(btn); swatches.push({ id: preset.id, btn: btn });
-      })(PRESET_LIST[i]);
-    }
-    accentCard.appendChild(accentInfo); accentCard.appendChild(grid); wrap.appendChild(accentCard);
 
     var searchCard = el('div', 'ag-ctrl-card'), searchInfo = el('div'), searchSeg = el('div', 'ag-seg');
     searchInfo.appendChild(el('div', 'ag-row-lbl', 'Quick Search')); searchInfo.appendChild(el('div', 'ag-row-sub', 'Toggle in-chat search bar'));
@@ -290,7 +260,7 @@
 
     list.appendChild(wrap);
     sheet.addEventListener('click', function () { refreshUi(); }, { passive: true });
-    ui = { wrap: wrap, swatches: swatches, searchBtn: searchBtn, copyBtn: copyBtn, diagSummary: diagSummary };
+    ui = { wrap: wrap, searchBtn: searchBtn, copyBtn: copyBtn, diagSummary: diagSummary };
     refreshUi();
   }
 
@@ -325,10 +295,7 @@
   }
 
   injectStyles();
-  var initPreset = lsGet(STORAGE_KEY);
-  if (!initPreset || !String(initPreset).replace(/^\s+|\s+$/g, '')) initPreset = readNativeAccent();
-  setPreset(initPreset, false);
-  window.addEventListener('storage', function (ev) { if (ev && ev.key === STORAGE_KEY) setPreset(ev.newValue, false); }, { passive: true });
+  if (document.documentElement) document.documentElement.setAttribute('data-aero-accent', getPreset());
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'hidden' && watchedOverlay && watchedOverlay.classList && watchedOverlay.classList.contains('ag-open')) refreshUi();
   }, { passive: true });

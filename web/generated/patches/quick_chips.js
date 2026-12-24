@@ -11,7 +11,7 @@
 
   var STYLE_ID = 'aero-quick-chips-style', ROOT_ID = 'aero-quick-chips', RAIL_ID = 'aero-quick-chips-rail';
   var STORAGE_KEY = 'aero_quick_chips_collapsed';
-  var EXCLUDE_SEL = '#aero-sheet-overlay,#aero-steps-card,[role="dialog"],aside,[data-sidebar]';
+  var EXCLUDE_SEL = '#aero-sheet-overlay,[role="dialog"],aside,[data-sidebar]';
   var EDITOR_SEL = '[data-lexical-editor],textarea,[contenteditable="true"]';
   var MSG_SEL = '.message-row,[data-message-id],[data-testid="message-row"],[data-testid*="chat-message"],[data-role="user"],[data-role="assistant"],[role="article"]';
 
@@ -50,18 +50,12 @@
       L + '::-webkit-scrollbar{display:none;width:0;height:0;}',
       R + '.aero-qc-collapsed ' + L + '{display:none;}',
       R + ' .aero-qc-chip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:34px;padding:0 13px;border-radius:999px;font-family:' + uiFont + ';font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-sizing:border-box;}',
-      'html:not(.light) ' + R + ' .aero-qc-toggle,html.dark ' + R + ' .aero-qc-toggle{color:#9db4df;}',
-      'html:not(.light) ' + R + ' .aero-qc-toggle:hover,html.dark ' + R + ' .aero-qc-toggle:hover,html:not(.light) ' + R + ' .aero-qc-toggle:active,html.dark ' + R + ' .aero-qc-toggle:active{color:#edf3ff;background:rgba(125,166,255,0.14);border-color:rgba(125,166,255,0.34);}',
-      'html:not(.light) ' + R + ' .aero-qc-toggle:focus-visible,html.dark ' + R + ' .aero-qc-toggle:focus-visible{outline:none;box-shadow:0 0 0 2px #7da6ff;}',
-      'html:not(.light) ' + R + ' .aero-qc-chip,html.dark ' + R + ' .aero-qc-chip{background:rgba(15,23,44,0.84);border:1px solid rgba(147,183,255,0.22);color:#edf3ff;box-shadow:0 3px 10px rgba(4,8,20,0.28);}',
-      'html:not(.light) ' + R + ' .aero-qc-chip:hover,html.dark ' + R + ' .aero-qc-chip:hover,html:not(.light) ' + R + ' .aero-qc-chip:active,html.dark ' + R + ' .aero-qc-chip:active{background:rgba(125,166,255,0.18);border-color:rgba(125,166,255,0.52);}',
-      'html:not(.light) ' + R + ' .aero-qc-chip:focus-visible,html.dark ' + R + ' .aero-qc-chip:focus-visible{outline:none;box-shadow:0 0 0 2px #7da6ff;}',
-      'html.light ' + R + ' .aero-qc-toggle{color:#475569;}',
-      'html.light ' + R + ' .aero-qc-toggle:hover,html.light ' + R + ' .aero-qc-toggle:active{color:#0f172a;background:rgba(2,132,199,0.10);border-color:rgba(2,132,199,0.30);}',
-      'html.light ' + R + ' .aero-qc-toggle:focus-visible{outline:none;box-shadow:0 0 0 2px #0284c7;}',
-      'html.light ' + R + ' .aero-qc-chip{background:rgba(255,255,255,0.88);border:1px solid rgba(15,23,42,0.12);color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,0.06);}',
-      'html.light ' + R + ' .aero-qc-chip:hover,html.light ' + R + ' .aero-qc-chip:active{background:rgba(2,132,199,0.12);border-color:rgba(2,132,199,0.44);}',
-      'html.light ' + R + ' .aero-qc-chip:focus-visible{outline:none;box-shadow:0 0 0 2px #0284c7;}',
+      '' + R + ' .aero-qc-toggle{color:#808b98;}',
+      '' + R + ' .aero-qc-toggle:hover,' + R + ' .aero-qc-toggle:active{color:#f2f4f7;background:rgba(220,228,236,0.12);border-color:rgba(220,228,236,0.24);}',
+      '' + R + ' .aero-qc-toggle:focus-visible{outline:none;box-shadow:0 0 0 2px #cbd5e1;}',
+      '' + R + ' .aero-qc-chip{background:rgba(27,31,36,0.84);border:1px solid rgba(255,255,255,0.12);color:#f2f4f7;box-shadow:0 3px 10px rgba(0,0,0,0.28);}',
+      '' + R + ' .aero-qc-chip:hover,' + R + ' .aero-qc-chip:active{background:rgba(220,228,236,0.14);border-color:rgba(220,228,236,0.40);}',
+      '' + R + ' .aero-qc-chip:focus-visible{outline:none;box-shadow:0 0 0 2px #cbd5e1;}',
       '@media (prefers-reduced-motion:no-preference){' + R + ' .aero-qc-chip,' + R + ' .aero-qc-toggle{transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,opacity 150ms ease;}}',
       '@media (prefers-reduced-motion:reduce){' + R + ',' + R + ' .aero-qc-chip,' + R + ' .aero-qc-toggle{transition:none!important;}}'
     ].join('\n');

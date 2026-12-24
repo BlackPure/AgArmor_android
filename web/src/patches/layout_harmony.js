@@ -1,7 +1,7 @@
 /**
  * patches/layout_harmony.js - UX-11 Cross-Patch Mobile Layout Harmony & Z-Index Audit:
  *   - Unifies safe-area inset tokens and z-index ladder (--aero-z-*) across all Aero overlays
- *   - Prevents 360px-430px overlap between #aero-steps-card, #aero-conn-pill, and #aero-toast
+ *   - Prevents 360px-430px overlap between #aero-conn-pill and #aero-toast
  *   - Single rAF-batched MutationObserver on body direct children + watched overlay classes
  *   - Pure ES5, passive listeners, clean layout & safe-area parity, Mali GPU safe
  */
@@ -20,7 +20,7 @@
     steps: 2147482998, sheet: 2147483000, lightbox: 2147483005
   };
   var WATCH_IDS = {
-    'aero-steps-card': true, 'aero-conn-pill': true,
+    'aero-conn-pill': true,
     'aero-toast': true, 'aero-sheet-overlay': true
   };
   var observer = null, observedEls = {}, rafId = 0, pendingForce = false, lastStateKey = '';
@@ -37,12 +37,11 @@
       '#aero-pill{top:var(--aero-safe-top);z-index:var(--aero-z-pill);}',
       '#aero-chat-search{z-index:var(--aero-z-search);}',
       '#aero-toast{top:var(--aero-toast-top,calc(var(--aero-safe-top) + 38px));right:var(--aero-safe-right);z-index:var(--aero-z-toast);}',
-      '#aero-steps-card{z-index:var(--aero-z-steps);}#aero-sheet-overlay{z-index:var(--aero-z-sheet);}#aero-media-lightbox{z-index:var(--aero-z-lightbox);}',
+      '#aero-sheet-overlay{z-index:var(--aero-z-sheet);}#aero-media-lightbox{z-index:var(--aero-z-lightbox);}',
       '@media (max-width:430px){',
       '#aero-pill{max-width:calc(100vw - 104px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;right:max(74px,calc(var(--aero-safe-right) + 62px));top:var(--aero-safe-top);z-index:var(--aero-z-pill);}',
       '#aero-conn-pill{top:var(--aero-conn-top,calc(var(--aero-safe-top) + 38px));max-width:calc(100vw - 24px);z-index:var(--aero-z-conn);}',
       '#aero-toast{top:var(--aero-toast-top,calc(var(--aero-safe-top) + 38px));right:var(--aero-safe-right);max-width:calc(100vw - 24px);z-index:var(--aero-z-toast);}',
-      '#aero-steps-card{top:calc(var(--aero-safe-top) + 38px);right:var(--aero-safe-right);width:min(260px,calc(100vw - 24px));z-index:var(--aero-z-steps);}',
       '#aero-scroll-fab{right:max(14px,var(--aero-safe-right));z-index:var(--aero-z-fab);}',
       '#aero-sheet-overlay{z-index:var(--aero-z-sheet);}',
       '#aero-quick-chips{z-index:var(--aero-z-chips);max-width:100%;box-sizing:border-box;}',
@@ -64,7 +63,6 @@
 
   function getActiveOverlays() {
     return {
-      steps: hasClass(document.getElementById('aero-steps-card'), 'ag-show'),
       conn: hasClass(document.getElementById('aero-conn-pill'), 'ag-visible'),
       toast: hasClass(document.getElementById('aero-toast'), 'show'),
       sheet: hasClass(document.getElementById('aero-sheet-overlay'), 'ag-open')
@@ -81,42 +79,24 @@
   function applyOffsets(force) {
     var root = document.documentElement;
     if (!root || !root.style) return;
-    var steps = document.getElementById('aero-steps-card');
     var conn = document.getElementById('aero-conn-pill');
     var toast = document.getElementById('aero-toast');
     var sheet = document.getElementById('aero-sheet-overlay');
-    var stepsVis = hasClass(steps, 'ag-show');
-    var stepsCol = hasClass(steps, 'ag-collapsed');
     var connVis = hasClass(conn, 'ag-visible');
     var toastVis = hasClass(toast, 'show');
     var sheetVis = hasClass(sheet, 'ag-open');
-    var key = (stepsVis ? '1' : '0') + (stepsCol ? '1' : '0') + (connVis ? '1' : '0') +
+    var key = (connVis ? '1' : '0') +
       (toastVis ? '1' : '0') + (sheetVis ? '1' : '0') + ':' + (window.innerWidth || 0);
 
     if (!force && key === lastStateKey) return;
     lastStateKey = key;
 
-    if (!stepsVis && !connVis) {
-      root.style.removeProperty('--aero-conn-top');
+    root.style.removeProperty('--aero-conn-top');
+    if (!connVis) {
       root.style.removeProperty('--aero-toast-top');
       return;
     }
 
-    if (stepsVis) {
-      var sr = steps.getBoundingClientRect ? steps.getBoundingClientRect() : null;
-      var belowSteps = (sr && sr.height > 0) ? clampTop(sr.top + sr.height + GAP_PX) : FALLBACK_TOP_PX;
-      root.style.setProperty('--aero-conn-top', belowSteps + 'px');
-      if (connVis) {
-        var cr = conn.getBoundingClientRect ? conn.getBoundingClientRect() : null;
-        var connH = (cr && cr.height > 0) ? cr.height : FALLBACK_CONN_H;
-        root.style.setProperty('--aero-toast-top', clampTop(belowSteps + connH + GAP_PX) + 'px');
-      } else {
-        root.style.setProperty('--aero-toast-top', belowSteps + 'px');
-      }
-      return;
-    }
-
-    root.style.removeProperty('--aero-conn-top');
     var crOnly = conn.getBoundingClientRect ? conn.getBoundingClientRect() : null;
     var belowConn = (crOnly && crOnly.height > 0) ? clampTop(crOnly.top + crOnly.height + GAP_PX) : FALLBACK_TOP_PX;
     root.style.setProperty('--aero-toast-top', belowConn + 'px');

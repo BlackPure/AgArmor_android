@@ -1,33 +1,26 @@
 /**
- * patches/theme_sync/resolve.js - theme resolution (classList > storage > host).
+ * patches/theme_sync/resolve.js - resolve active 4-skin AgArmor theme (light|dark|neon|mint).
  */
-function fromClassList() {
-  try {
-    var body = doc && doc.body;
-    if (body && body.classList) {
-      if (body.classList.contains('theme-light')) return 'light';
-      if (body.classList.contains('theme-dark')) return 'dark';
-    }
-  } catch (e) { /* ignore */ }
-  return null;
-}
-
 function resolveTheme() {
-  var cl = fromClassList();
-  if (cl) return cl;
-  if (hostTheme === 'light') return 'light';
-  if (hostTheme === 'dark') return 'dark';
-  if (typeof window !== 'undefined' && window.Android && typeof window.Android.getTheme === 'function') {
-    try {
-      var t = window.Android.getTheme();
-      if (t === 'dark' || t === 'light') return t;
-    } catch (e) {}
+  if (window.__agSkin && typeof window.__agSkin.get === 'function') {
+    return window.__agSkin.get();
   }
-  if (typeof window !== 'undefined' && window.__AG_RESOLVED_THEME__) {
-    return window.__AG_RESOLVED_THEME__;
+  var root = doc && doc.documentElement;
+  var attr = root && root.getAttribute ? root.getAttribute('data-ag-skin') : '';
+  if (attr === 'light' || attr === 'dark' || attr === 'neon' || attr === 'mint') {
+    return attr;
   }
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
+  try {
+    var stored = localStorage.getItem('aero_theme_skin');
+    if (stored === 'light' || stored === 'dark' || stored === 'neon' || stored === 'mint') {
+      return stored;
+    }
+    var legacy = localStorage.getItem('aero_theme_mode');
+    if (legacy === 'light') return 'light';
+  } catch (e) {}
+  if (window.__AG_HOST_SKIN__ === 'light' || window.__AG_HOST_SKIN__ === 'neon' || window.__AG_HOST_SKIN__ === 'mint') {
+    return window.__AG_HOST_SKIN__;
   }
-  return 'light';
+  if (window.__AG_RESOLVED_THEME__ === 'light') return 'light';
+  return 'dark';
 }

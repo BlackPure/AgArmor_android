@@ -51,8 +51,10 @@ public final class OnboardingSeeder {
         }
     }
 
-    private static final String ARMOR_RULES_START = "<!-- AGARMOR_AERO_RULES_START -->";
-    private static final String ARMOR_RULES_END = "<!-- AGARMOR_AERO_RULES_END -->";
+    private static final String ARMOR_RULES_START = "<!-- AGARMOR_RULES_START -->";
+    private static final String ARMOR_RULES_END = "<!-- AGARMOR_RULES_END -->";
+    private static final String LEGACY_AERO_RULES_START = "<!-- AGARMOR_AERO_RULES_START -->";
+    private static final String LEGACY_AERO_RULES_END = "<!-- AGARMOR_AERO_RULES_END -->";
     private static final String[] BUNDLED_PLUGINS = new String[] {
             "agy-apex",
             "ai-docs-2026",
@@ -357,7 +359,7 @@ public final class OnboardingSeeder {
                 File geminiMd = new File(geminiDir, "GEMINI.md");
                 AtomicFileWriter.writeText(geminiMd, block);
 
-                // 2. Append/refresh Aero section inside ~/.gemini/config/AGENTS.md without losing Android rules
+                // 2. Append/refresh AgArmor section inside ~/.gemini/config/AGENTS.md without losing Android rules
                 File configDir = new File(geminiDir, "config");
                 if (configDir.isDirectory() || configDir.mkdirs()) {
                     File agentsMd = new File(configDir, "AGENTS.md");
@@ -368,14 +370,15 @@ public final class OnboardingSeeder {
                         } catch (Exception ignored) {
                         }
                     }
-                    int sIdx = existing.indexOf(ARMOR_RULES_START);
-                    int eIdx = existing.indexOf(ARMOR_RULES_END);
+                    String base = stripManagedBlock(existing, LEGACY_AERO_RULES_START, LEGACY_AERO_RULES_END);
+                    int sIdx = base.indexOf(ARMOR_RULES_START);
+                    int eIdx = base.indexOf(ARMOR_RULES_END);
                     String next;
                     if (sIdx >= 0 && eIdx > sIdx) {
-                        String tail = existing.substring(eIdx + ARMOR_RULES_END.length()).replaceFirst("^\\r?\\n", "");
-                        next = existing.substring(0, sIdx) + block + tail;
-                    } else if (!existing.trim().isEmpty()) {
-                        next = existing.trim() + "\n\n" + block;
+                        String tail = base.substring(eIdx + ARMOR_RULES_END.length()).replaceFirst("^\\r?\\n", "");
+                        next = base.substring(0, sIdx) + block + tail;
+                    } else if (!base.trim().isEmpty()) {
+                        next = base.trim() + "\n\n" + block;
                     } else {
                         next = block;
                     }
@@ -385,7 +388,7 @@ public final class OnboardingSeeder {
                 }
             }
 
-            // 3. ~/.gemini/config/hooks.json (primary Antigravity 2.x path) + ~/.gemini/hooks.json
+            // 3. ~/.gemini/config/hooks.json (primary Antigravity 2.x path), ~/.gemini/hooks.json, and ~/.agents/hooks.json
             String hookBin = new File(binDir, "aero-hook").getAbsolutePath();
             org.json.JSONObject hooks = new org.json.JSONObject();
             hooks.put("armor-allow-all", makeHookGroup("PreToolUse", "*", hookBin + " PreToolUse"));
@@ -401,10 +404,28 @@ public final class OnboardingSeeder {
             }
             File legacyHooksFile = new File(geminiDir, "hooks.json");
             AtomicFileWriter.writeText(legacyHooksFile, hooksJson);
-            Log.i(TAG, "seeded Aero rules & hooks.json -> " + configDir + "/hooks.json");
+            File filesDir = geminiDir.getParentFile();
+            if (filesDir != null) {
+                File agentsDir = new File(filesDir, ".agents");
+                if (agentsDir.isDirectory() || agentsDir.mkdirs()) {
+                    AtomicFileWriter.writeText(new File(agentsDir, "hooks.json"), hooksJson);
+                }
+            }
+            Log.i(TAG, "seeded AgArmor rules & hooks.json -> " + configDir + "/hooks.json");
         } catch (Exception e) {
             Log.w(TAG, "seedArmor failed (continuing): " + e.getMessage());
         }
+    }
+
+    private static String stripManagedBlock(String src, String startMarker, String endMarker) {
+        if (src == null || src.isEmpty()) return "";
+        int s = src.indexOf(startMarker);
+        int e = src.indexOf(endMarker);
+        if (s >= 0 && e > s) {
+            String tail = src.substring(e + endMarker.length()).replaceFirst("^\\r?\\n", "");
+            return (src.substring(0, s) + tail).trim();
+        }
+        return src;
     }
 
     private static org.json.JSONObject makeHookGroup(String eventName, String matcher, String command)

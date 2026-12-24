@@ -11,7 +11,7 @@
   window.__AG_COMPOSER_POLISH__ = true;
 
   var STYLE_ID = 'aero-composer-polish-style', META_ID = 'aero-composer-meta';
-  var EXCLUDE_SEL = '#aero-sheet-overlay,#aero-steps-card,[role="dialog"],aside,[data-sidebar]';
+  var EXCLUDE_SEL = '#aero-sheet-overlay,[role="dialog"],aside,[data-sidebar]';
   var EDITOR_SEL = '[data-lexical-editor],textarea,[contenteditable="true"]';
   var CHAR_THRESHOLD = 280, LINE_THRESHOLD = 6, KB_SHRINK_PX = 140, LIVE_DEBOUNCE_MS = 250, COPY_RESET_MS = 1400;
 
@@ -28,22 +28,16 @@
       '.surface-composer{padding-bottom:max(8px,env(safe-area-inset-bottom));}',
       'html.aero-composer-kb .surface-composer,.surface-composer.aero-composer-kb{padding-bottom:4px!important;}',
       '.surface-composer button:not(.aero-cm-btn),.surface-composer-card button:not(.aero-cm-btn),.aero-composer-host button:not(.aero-cm-btn){touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:36px;padding-block:4px;}',
-      'html:not(.light) .surface-composer-card.aero-composer-focused,html.dark .surface-composer-card.aero-composer-focused,html:not(.light) .surface-composer-card:focus-within,html.dark .surface-composer-card:focus-within,html:not(.light) .aero-composer-host.aero-composer-focused,html.dark .aero-composer-host.aero-composer-focused{background:rgba(15,23,44,0.84)!important;border:1px solid rgba(125,166,255,0.52)!important;box-shadow:0 0 0 2px rgba(125,166,255,0.18),0 10px 28px rgba(4,8,20,0.48),inset 0 1px 0 rgba(255,255,255,0.16)!important;}',
-      'html.light .surface-composer-card.aero-composer-focused,html.light .surface-composer-card:focus-within,html.light .aero-composer-host.aero-composer-focused{background:rgba(255,255,255,0.92)!important;border:1px solid rgba(2,132,199,0.48)!important;box-shadow:0 0 0 2px rgba(2,132,199,0.15),0 6px 20px rgba(15,23,42,0.10)!important;}',
+      '.surface-composer-card.aero-composer-focused,.surface-composer-card:focus-within,.aero-composer-host.aero-composer-focused{background:var(--card,#1b1f24)!important;border:1px solid var(--composer-focus,#f7f7f4)!important;box-shadow:0 0 0 2px var(--composer-ring,rgba(232,230,223,0.14)),0 10px 28px var(--shadow,rgba(0,0,0,0.44))!important;}',
       '.aero-composer-expanded [data-lexical-editor],.aero-composer-expanded textarea,.aero-composer-expanded [contenteditable="true"]{max-height:48vh!important;max-height:min(48vh,48dvh)!important;overflow-y:auto!important;}',
       M + '{position:relative;z-index:20;display:none;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 4px 10px;margin:0 0 6px;border-radius:12px;box-sizing:border-box;font-family:' + uiFont + ';line-height:1.2;user-select:none;-webkit-user-select:none;}' + M + '.ag-visible{display:flex;}',
       M + ' .aero-cm-count{font-family:' + mono + ';font-size:11px;font-weight:600;letter-spacing:.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' + M + ' .aero-cm-actions{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;}',
       M + ' .aero-cm-btn{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 9px;border-radius:8px;font-family:' + uiFont + ';font-size:11px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid transparent;background:transparent;}',
-      'html:not(.light) ' + M + ',html.dark ' + M + '{background:rgba(15,23,44,0.90);border:1px solid rgba(147,183,255,0.24);color:#dce8ff;box-shadow:0 4px 14px rgba(4,8,20,0.34);}' +
-      'html:not(.light) ' + M + ' .aero-cm-btn,html.dark ' + M + ' .aero-cm-btn{color:#dce8ff;background:rgba(147,183,255,0.08);border-color:rgba(147,183,255,0.20);}',
-      'html:not(.light) ' + M + ' .aero-cm-btn[aria-pressed="true"],html.dark ' + M + ' .aero-cm-btn[aria-pressed="true"]{color:#7da6ff;background:rgba(125,166,255,0.20);border-color:rgba(125,166,255,0.52);}' +
-      'html:not(.light) ' + M + ' .aero-cm-btn[data-copied="1"],html.dark ' + M + ' .aero-cm-btn[data-copied="1"]{color:#7ee0b8;background:rgba(126,224,184,0.14);border-color:rgba(126,224,184,0.45);}',
-      'html:not(.light) ' + M + ' .aero-cm-btn:focus-visible,html.dark ' + M + ' .aero-cm-btn:focus-visible{outline:none;box-shadow:0 0 0 2px #7da6ff;}',
-      'html.light ' + M + '{background:rgba(255,255,255,0.94);border:1px solid rgba(15,23,42,0.12);color:#0f172a;box-shadow:0 4px 12px rgba(15,23,42,0.08);}' +
-      'html.light ' + M + ' .aero-cm-btn{color:#0f172a;background:rgba(15,23,42,0.05);border-color:rgba(15,23,42,0.12);}',
-      'html.light ' + M + ' .aero-cm-btn[aria-pressed="true"]{color:#0284c7;background:rgba(2,132,199,0.12);border-color:rgba(2,132,199,0.44);}' +
-      'html.light ' + M + ' .aero-cm-btn[data-copied="1"]{color:#047857;background:rgba(4,120,87,0.10);border-color:rgba(4,120,87,0.38);}',
-      'html.light ' + M + ' .aero-cm-btn:focus-visible{outline:none;box-shadow:0 0 0 2px #0284c7;}',
+      '' + M + '{background:var(--card,#1b1f24);border:1px solid var(--card-border,rgba(255,255,255,0.12));color:var(--foreground,#f2f4f7);box-shadow:0 4px 14px var(--shadow,rgba(0,0,0,0.34));}' +
+      '' + M + ' .aero-cm-btn{color:var(--secondary-foreground,#edf1f5);background:var(--secondary,#22272d);border-color:var(--card-border,rgba(255,255,255,0.12));}',
+      '' + M + ' .aero-cm-btn[aria-pressed="true"]{color:var(--foreground,#f2f4f7);background:var(--card,#1b1f24);border-color:var(--outline-border,#e8e6df);}' +
+      '' + M + ' .aero-cm-btn[data-copied="1"]{color:var(--ok,#4ade80);background:var(--card,#1b1f24);border-color:var(--ok,#4ade80);}',
+      '' + M + ' .aero-cm-btn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--focus-ring,rgba(232,230,223,0.45));}',
       '@media (prefers-reduced-motion:no-preference){.surface-composer-card,.aero-composer-host,' + M + ' .aero-cm-btn{transition:border-color 160ms cubic-bezier(.22,1,.36,1),box-shadow 160ms cubic-bezier(.22,1,.36,1),background-color 160ms cubic-bezier(.22,1,.36,1),color 160ms cubic-bezier(.22,1,.36,1);}}',
       '@media (prefers-reduced-motion:reduce){.surface-composer-card,.aero-composer-host,' + M + ',' + M + ' .aero-cm-btn{transition:none!important;}}'
     ].join('\n');

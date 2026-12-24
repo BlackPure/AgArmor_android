@@ -1,8 +1,9 @@
 /**
- * patches/control_sheet.js - UX-05 Frosted Aero Control Sheet:
- *   - Upgrades #aero-pill tap into a frosted bottom sheet with live /__agarmor_status telemetry
- *   - Persisted UX controls: Theme, Density, Font Scale, Desktop Mode, Swipe Nav, Haptics
- *   - Pure ES5, zero polling, textContent-only status rendering, dark & light themes
+ * patches/control_sheet.js - AgArmor 4-Theme Control Sheet (ES5):
+ *   - Upgrades #aero-pill tap into a bottom sheet with live /__agarmor_status telemetry
+ *   - 4 calibrated desktop themes: Light (Ink-on-Paper), Dark (Obsidian Graphite), Neon (Midnight Aurora), Mint (Matte Mint Graphite)
+ *   - Persisted UX controls: Theme, Density, Font Scale, Desktop Mode, Swipe Nav, Haptics, Chat Search
+ *   - Native Antigravity update_steps runs untouched by default
  */
 (function () {
   'use strict';
@@ -10,6 +11,7 @@
   window.__AG_CONTROL_SHEET__ = true;
 
   var STYLE_ID = 'aero-control-sheet-style', OVERLAY_ID = 'aero-sheet-overlay', STATUS_URL = '/__agarmor_status';
+  var SKINS = ['light', 'dark', 'neon', 'mint'], SKIN_LABELS = ['Light', 'Dark', 'Neon', 'Mint'];
   var SCALES = [0.9, 1, 1.1, 1.2], SCALE_LABELS = ['90%', '100%', '110%', '120%'];
   var ui = null, sheetOpen = false, statusBusy = false, lastFocused = null, drag = null;
 
@@ -29,13 +31,17 @@
     if (window.__agHaptics && typeof window.__agHaptics.isEnabled === 'function') return !!window.__agHaptics.isEnabled();
     var r = lsGet('aero_haptics_enabled'); return !(r === '0' || r === 'false');
   }
+  function normalizeSkin(raw) {
+    if (window.__agSkin && typeof window.__agSkin.normalize === 'function') return window.__agSkin.normalize(raw);
+    var s = String(raw || '').toLowerCase();
+    if (s === 'light' || s === 'dark' || s === 'neon' || s === 'mint') return s;
+    if (s === 'emerald') return 'mint';
+    if (s === 'midnight') return 'neon';
+    return 'dark';
+  }
   function readTheme() {
-    var r = document.documentElement;
-    if (r && r.classList) {
-      if (r.classList.contains('light')) return 'light';
-      if (r.classList.contains('dark')) return 'dark';
-    }
-    return lsGet('aero_theme_mode') === 'light' ? 'light' : 'dark';
+    if (window.__agSkin && typeof window.__agSkin.get === 'function') return window.__agSkin.get();
+    return normalizeSkin(lsGet('aero_theme_skin') || window.__AG_HOST_SKIN__ || lsGet('aero_theme_mode') || 'dark');
   }
   function applyDensity(mode, persist) {
     var m = mode === 'compact' ? 'compact' : 'cozy', r = document.documentElement;
@@ -49,19 +55,37 @@
     if (persist) lsSet('aero_font_scale', s);
     return s;
   }
-  function applyTheme(mode) {
-    var m = mode === 'light' ? 'light' : 'dark', isDark = m === 'dark', r = document.documentElement;
-    if (r && r.classList) { r.classList.toggle('dark', isDark); r.classList.toggle('light', !isDark); r.style.colorScheme = m; }
-    if (document.body && document.body.classList) { document.body.classList.toggle('theme-dark', isDark); document.body.classList.toggle('theme-light', !isDark); }
-    lsSet('aero_theme_mode', m);
-    try {
-      if (window.Android) {
-        if (typeof window.Android.setThemeByUser === 'function') window.Android.setThemeByUser(m);
-        else if (typeof window.Android.setTheme === 'function') window.Android.setTheme(m);
+  function applyTheme(nextSkin, persist) {
+    var skin = normalizeSkin(nextSkin || readTheme());
+    var isLight = skin === 'light';
+    if (window.__agSkin && typeof window.__agSkin.apply === 'function') {
+      window.__agSkin.apply(skin, !!persist, !!persist);
+    } else {
+      var r = document.documentElement;
+      if (r) {
+        r.setAttribute('data-ag-skin', skin);
+        if (r.classList) { r.classList.toggle('light', isLight); r.classList.toggle('dark', !isLight); }
+        r.style.colorScheme = isLight ? 'light' : 'dark';
       }
-    } catch (_) {}
+      if (document.body && document.body.classList) {
+        document.body.classList.toggle('theme-light', isLight);
+        document.body.classList.toggle('theme-dark', !isLight);
+      }
+      if (persist) {
+        lsSet('aero_theme_skin', skin);
+        lsSet('aero_theme_mode', isLight ? 'light' : 'dark');
+        try {
+          if (window.Android) {
+            if (typeof window.Android.setAccent === 'function') window.Android.setAccent(skin);
+            else if (typeof window.Android.setThemeByUser === 'function') window.Android.setThemeByUser(skin);
+            else if (typeof window.Android.setTheme === 'function') window.Android.setTheme(skin);
+          }
+        } catch (_) {}
+      }
+    }
     try { if (window.__agThemeSync && typeof window.__agThemeSync.sync === 'function') window.__agThemeSync.sync(); } catch (_) {}
-    return m;
+    try { if (window.__agAccentThemes && typeof window.__agAccentThemes.refreshUi === 'function') window.__agAccentThemes.refreshUi(); } catch (_) {}
+    return skin;
   }
   function getPrefs() {
     return { theme: readTheme(), density: readDensity(), fontScale: readFontScale(), desktopMode: readDesktopMode(), desktopSupported: hasDesktopBridge(), swipeEnabled: readSwipeEnabled(), hapticsEnabled: readHapticsEnabled() };
@@ -72,20 +96,20 @@
     var st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent =
-      '#' + OVERLAY_ID + '{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 180ms ease;font-family:\'Aero Comfortaa\',\'Comfortaa\',system-ui,-apple-system,sans-serif;}#' + OVERLAY_ID + '.ag-open{opacity:1;pointer-events:auto;}' +
-      'html:not(.light) #' + OVERLAY_ID + ',html.dark #' + OVERLAY_ID + '{background:rgba(4,8,20,.56);}html.light #' + OVERLAY_ID + '{background:rgba(15,23,42,.28);}' +
-      '#aero-sheet{width:100%;max-width:480px;max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:8px 16px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;transform:translate3d(0,100%,0);transition:transform 210ms cubic-bezier(.22,1,.36,1);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);}#' + OVERLAY_ID + '.ag-open #aero-sheet{transform:translate3d(0,0,0);}#aero-sheet.ag-dragging{transition:none!important;}' +
-      'html:not(.light) #aero-sheet,html.dark #aero-sheet{background:rgba(13,20,40,.93);border:1px solid rgba(147,183,255,.26);border-bottom:none;color:#edf3ff;box-shadow:0 -12px 36px rgba(4,8,20,.6);}html.light #aero-sheet{background:rgba(255,255,255,.95);border:1px solid rgba(15,23,42,.14);border-bottom:none;color:#0f172a;box-shadow:0 -10px 30px rgba(15,23,42,.16);}' +
-      '#aero-sheet-handle{display:flex;align-items:center;justify-content:center;min-height:24px;cursor:grab;touch-action:none;margin:-2px 0 4px;}#aero-sheet-handle span{width:40px;height:4px;border-radius:99px;}html:not(.light) #aero-sheet-handle span,html.dark #aero-sheet-handle span{background:rgba(147,183,255,.38);}html.light #aero-sheet-handle span{background:rgba(15,23,42,.22);}' +
-      '.ag-sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}.ag-sh-tw{display:flex;align-items:center;gap:8px;min-width:0;}.ag-sh-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:linear-gradient(135deg,#7da6ff,#ae9aff,#f2a6c8);box-shadow:0 0 8px rgba(147,183,255,.8);}#aero-sheet-title{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px;}.ag-sh-act{display:flex;align-items:center;gap:6px;}' +
-      '.ag-sh-btn,.ag-seg-btn,.ag-tog-btn{min-height:40px;border-radius:12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid transparent;padding:0 12px;transition:background 140ms ease,border-color 140ms ease,color 140ms ease;}' +
-      'html:not(.light) .ag-sh-btn,html.dark .ag-sh-btn,html:not(.light) .ag-seg-btn,html.dark .ag-seg-btn,html:not(.light) .ag-tog-btn,html.dark .ag-tog-btn{background:rgba(147,183,255,.07);border-color:rgba(147,183,255,.18);color:#edf3ff;}html.light .ag-sh-btn,html.light .ag-seg-btn,html.light .ag-tog-btn{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.12);color:#0f172a;}' +
-      'html:not(.light) .ag-seg-btn[aria-pressed="true"],html.dark .ag-seg-btn[aria-pressed="true"],html:not(.light) .ag-tog-btn[aria-pressed="true"],html.dark .ag-tog-btn[aria-pressed="true"]{background:rgba(125,166,255,.26);border-color:#cfe0ff;color:#fff;}html.light .ag-seg-btn[aria-pressed="true"],html.light .ag-tog-btn[aria-pressed="true"]{background:rgba(2,132,199,.14);border-color:#0284c7;color:#0369a1;}' +
-      '.ag-sh-btn:disabled,.ag-tog-btn:disabled{opacity:.52;cursor:not-allowed;}.ag-sh-btn:focus-visible,.ag-seg-btn:focus-visible,.ag-tog-btn:focus-visible{outline:2px solid #7da6ff;outline-offset:2px;}html.light .ag-sh-btn:focus-visible,html.light .ag-seg-btn:focus-visible,html.light .ag-tog-btn:focus-visible{outline-color:#0284c7;}' +
-      '.ag-sh-sec{margin-bottom:12px;}.ag-sh-lbl{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin:0 0 6px;}html:not(.light) .ag-sh-lbl,html.dark .ag-sh-lbl,html:not(.light) .ag-stat-k,html.dark .ag-stat-k,html:not(.light) .ag-row-sub,html.dark .ag-row-sub{color:#8fa6cf;}html.light .ag-sh-lbl,html.light .ag-stat-k,html.light .ag-row-sub{color:#475569;}' +
-      '.ag-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}.ag-stat-card,.ag-rpc-box,.ag-ctrl-card{border-radius:14px;padding:9px 11px;border:1px solid transparent;}html:not(.light) .ag-stat-card,html.dark .ag-stat-card,html:not(.light) .ag-rpc-box,html.dark .ag-rpc-box,html:not(.light) .ag-ctrl-card,html.dark .ag-ctrl-card{background:rgba(147,183,255,.07);border-color:rgba(147,183,255,.15);}html.light .ag-stat-card,html.light .ag-rpc-box,html.light .ag-ctrl-card{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.10);}' +
-      '.ag-stat-wide{grid-column:1 / -1;}.ag-stat-k{font-size:10.5px;font-weight:600;margin-bottom:2px;}.ag-stat-v{font-size:12.5px;font-weight:700;word-break:break-word;}.ag-mono{font-family:var(--font-mono,\'JetBrains Mono\',ui-monospace,SFMono-Regular,Menlo,monospace);}.ag-rpc-box{margin-top:8px;max-height:92px;overflow-y:auto;font-size:11px;line-height:1.45;}.ag-rpc-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ag-status-msg{font-size:12px;margin-top:6px;}' +
-      '.ag-ctrl-list{display:flex;flex-direction:column;gap:8px;}.ag-ctrl-card{display:flex;align-items:center;justify-content:space-between;gap:10px;}.ag-ctrl-col{flex-direction:column;align-items:stretch;gap:7px;}.ag-row-lbl{font-size:12.5px;font-weight:700;}.ag-row-sub{font-size:11px;}.ag-seg{display:flex;gap:6px;flex:0 0 auto;}.ag-seg-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;}.ag-seg-btn{padding:0 10px;}.ag-tog-btn{min-width:86px;}' +
+      '#' + OVERLAY_ID + '{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 180ms ease;font-family:\'Aero Comfortaa\',\'Comfortaa\',system-ui,-apple-system,sans-serif;background:rgba(0,0,0,.52);}#' + OVERLAY_ID + '.ag-open{opacity:1;pointer-events:auto;}' +
+      '#aero-sheet{width:100%;max-width:480px;max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:8px 16px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;transform:translate3d(0,100%,0);transition:transform 210ms cubic-bezier(.22,1,.36,1);background:var(--card,#1b1f24);border:1px solid var(--card-border,rgba(255,255,255,.12));border-bottom:none;color:var(--foreground,#f2f4f7);box-shadow:0 -12px 36px var(--shadow,rgba(0,0,0,.44));}' +
+      '#' + OVERLAY_ID + '.ag-open #aero-sheet{transform:translate3d(0,0,0);}#aero-sheet.ag-dragging{transition:none!important;}' +
+      '#aero-sheet-handle{display:flex;align-items:center;justify-content:center;min-height:24px;cursor:grab;touch-action:none;margin:-2px 0 4px;}#aero-sheet-handle span{width:40px;height:4px;border-radius:99px;background:var(--muted-foreground,#808b98);opacity:.45;}' +
+      '.ag-sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}.ag-sh-tw{display:flex;align-items:center;gap:8px;min-width:0;}.ag-sh-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:var(--outline-border,#e8e6df);box-shadow:0 0 0 2px var(--onyx-key,rgba(232,230,223,.16));}#aero-sheet-title{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px;color:var(--foreground,#f2f4f7);}.ag-sh-act{display:flex;align-items:center;gap:6px;}' +
+      '.ag-sh-btn,.ag-seg-btn,.ag-tog-btn{min-height:40px;border-radius:12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation;border:1px solid var(--card-border,rgba(255,255,255,.12));background:var(--secondary,#22272d);color:var(--secondary-foreground,#edf1f5);padding:0 12px;transition:background 140ms ease,border-color 140ms ease,color 140ms ease;}' +
+      '.ag-sh-btn:hover,.ag-seg-btn:hover,.ag-tog-btn:hover{background:var(--outline-hover-bg,#252b33);border-color:var(--outline-hover-border,#f7f7f4);}' +
+      '.ag-seg-btn[aria-pressed="true"],.ag-tog-btn[aria-pressed="true"]{background:var(--card,#1b1f24);border-color:var(--outline-border,#e8e6df);color:var(--foreground,#f2f4f7);}' +
+      '.ag-sh-btn:disabled,.ag-tog-btn:disabled{opacity:.52;cursor:not-allowed;}.ag-sh-btn:focus-visible,.ag-seg-btn:focus-visible,.ag-tog-btn:focus-visible{outline:2px solid var(--focus,#e8e6df);outline-offset:2px;}' +
+      '.ag-sh-sec{margin-bottom:12px;}.ag-sh-lbl{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin:0 0 6px;color:var(--muted-foreground,#808b98);}' +
+      '.ag-stat-k,.ag-row-sub{color:var(--muted-foreground,#808b98);}' +
+      '.ag-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}.ag-stat-card,.ag-rpc-box,.ag-ctrl-card{border-radius:14px;padding:9px 11px;background:var(--muted,rgba(255,255,255,.04));border:1px solid var(--border,rgba(255,255,255,.09));}' +
+      '.ag-stat-wide{grid-column:1 / -1;}.ag-stat-k{font-size:10.5px;font-weight:600;margin-bottom:2px;}.ag-stat-v{font-size:12.5px;font-weight:700;word-break:break-word;color:var(--foreground,#f2f4f7);}.ag-mono{font-family:var(--font-mono,\'JetBrains Mono\',ui-monospace,SFMono-Regular,Menlo,monospace);}.ag-rpc-box{margin-top:8px;max-height:92px;overflow-y:auto;font-size:11px;line-height:1.45;background:var(--code-bg,#0d0f12);color:var(--text-2,#b3bcc7);}.ag-rpc-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ag-status-msg{font-size:12px;margin-top:6px;color:var(--err,#f87171);}' +
+      '.ag-ctrl-list{display:flex;flex-direction:column;gap:8px;}.ag-ctrl-card{display:flex;align-items:center;justify-content:space-between;gap:10px;}.ag-ctrl-col{flex-direction:column;align-items:stretch;gap:7px;}.ag-row-lbl{font-size:12.5px;font-weight:700;color:var(--foreground,#f2f4f7);}.ag-row-sub{font-size:11px;}.ag-seg{display:flex;gap:6px;flex:0 0 auto;}.ag-seg-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;}.ag-seg-btn{padding:0 10px;}.ag-tog-btn{min-width:86px;}' +
       '@media (prefers-reduced-motion:reduce){#' + OVERLAY_ID + ',#aero-sheet,.ag-sh-btn,.ag-seg-btn,.ag-tog-btn{transition:none!important;}}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -116,9 +140,12 @@
     }
     ui.statusMsg.style.display = 'none';
     ui.statCore.value.textContent = 'v' + String(d.coreVersion || '2.42.0') + ' · :' + String(d.port || 50100);
-    ui.statApex.value.textContent = String(d.plugins || 0) + ' plugins';
+    ui.statApex.value.textContent = String(d.plugins || 0) + ' plugins · ' + String(d.frame || 'auto');
     ui.statShaped.value.textContent = String(d.shaped || 0) + ' / ' + String(d.reframed || 0);
-    ui.statSteps.value.textContent = String(d.stepsStripped || 0) + ' / ' + String(d.hooksHandled || 0);
+    var retries = Number(d.probeRetries || 0);
+    var secrets = Number(d.secretsMoved || 0);
+    var extra = (retries > 0 || secrets > 0) ? (' · R:' + retries + ' S:' + secrets) : '';
+    ui.statSteps.value.textContent = 'Native · ' + String(d.hooksHandled || 0) + extra;
     ui.statUp.card.style.display = d.upstreamIp ? '' : 'none';
     if (d.upstreamIp) ui.statUp.value.textContent = String(d.upstreamIp);
     ui.rpcBox.textContent = '';
@@ -145,7 +172,7 @@
   function syncControls() {
     if (!ui) return;
     var p = getPrefs();
-    setPressed(ui.themeDark, p.theme === 'dark'); setPressed(ui.themeLight, p.theme === 'light');
+    for (var t = 0; t < ui.skinBtns.length; t++) setPressed(ui.skinBtns[t], SKINS[t] === p.theme);
     setPressed(ui.densCozy, p.density === 'cozy'); setPressed(ui.densCompact, p.density === 'compact');
     for (var i = 0; i < ui.scaleBtns.length; i++) setPressed(ui.scaleBtns[i], Math.abs(SCALES[i] - p.fontScale) < 0.03);
     ui.desktopBtn.disabled = !p.desktopSupported;
@@ -198,14 +225,14 @@
 
     var head = el('div', 'ag-sh-head'), tw = el('div', 'ag-sh-tw'), act = el('div', 'ag-sh-act');
     tw.appendChild(el('span', 'ag-sh-dot'));
-    var title = el('h2', '', 'Aero Control Sheet'); title.id = 'aero-sheet-title'; tw.appendChild(title);
+    var title = el('h2', '', 'AgArmor Control Sheet'); title.id = 'aero-sheet-title'; tw.appendChild(title);
     var refreshBtn = mkBtn('ag-sh-btn', 'Refresh', function () { haptic('tick'); refreshStatus(); });
     var closeBtn = mkBtn('ag-sh-btn', 'Close', function () { haptic('tick'); closeSheet(); });
     act.appendChild(refreshBtn); act.appendChild(closeBtn); head.appendChild(tw); head.appendChild(act); sheet.appendChild(head);
 
     var statSec = el('section', 'ag-sh-sec'), grid = el('div', 'ag-stat-grid');
     statSec.appendChild(el('div', 'ag-sh-lbl', 'Live Status'));
-    var statCore = mkStat('Core', true, false), statApex = mkStat('Apex', false, false);
+    var statCore = mkStat('Core', true, false), statApex = mkStat('Apex / Frame', false, false);
     var statShaped = mkStat('Shaped / Reframed', true, false), statSteps = mkStat('Steps / Hooks', true, false);
     var statUp = mkStat('Upstream IP', true, true); statUp.card.style.display = 'none';
     grid.appendChild(statCore.card); grid.appendChild(statApex.card); grid.appendChild(statShaped.card); grid.appendChild(statSteps.card); grid.appendChild(statUp.card);
@@ -224,9 +251,13 @@
       card.appendChild(info); card.appendChild(seg); list.appendChild(card);
     }
 
-    var themeDark = mkBtn('ag-seg-btn', 'Dark', function () { haptic('tick'); applyTheme('dark'); syncControls(); });
-    var themeLight = mkBtn('ag-seg-btn', 'Light', function () { haptic('tick'); applyTheme('light'); syncControls(); });
-    addRow('Theme', 'Frosted midnight or daylight', [themeDark, themeLight], false);
+    var skinBtns = [];
+    for (var k = 0; k < SKINS.length; k++) {
+      (function (skinId, lbl) {
+        skinBtns.push(mkBtn('ag-seg-btn', lbl, function () { haptic('tick'); applyTheme(skinId, true); syncControls(); }));
+      })(SKINS[k], SKIN_LABELS[k]);
+    }
+    addRow('Theme', '4 calibrated AgArmor skins', skinBtns, true);
 
     var densCozy = mkBtn('ag-seg-btn', 'Cozy', function () { haptic('tick'); applyDensity('cozy', true); syncControls(); });
     var densCompact = mkBtn('ag-seg-btn', 'Compact', function () { haptic('tick'); applyDensity('compact', true); syncControls(); });
@@ -274,8 +305,8 @@
     ui = {
       overlay: overlay, sheet: sheet, refreshBtn: refreshBtn, closeBtn: closeBtn,
       statCore: statCore, statApex: statApex, statShaped: statShaped, statSteps: statSteps,
-      statUp: statUp, statusMsg: statusMsg, rpcBox: rpcBox, themeDark: themeDark, themeLight: themeLight,
-      densCozy: densCozy, densCompact: densCompact, scaleBtns: scaleBtns, desktopBtn: desktopBtn, swipeBtn: swipeBtn, hapticsBtn: hapticsBtn, findBtn: findBtn
+      statUp: statUp, statusMsg: statusMsg, rpcBox: rpcBox,
+      skinBtns: skinBtns, densCozy: densCozy, densCompact: densCompact, scaleBtns: scaleBtns, desktopBtn: desktopBtn, swipeBtn: swipeBtn, hapticsBtn: hapticsBtn, findBtn: findBtn
     };
     return ui;
   }
@@ -304,6 +335,7 @@
   function toggleSheet() { return sheetOpen ? closeSheet() : openSheet(); }
   function isOpen() { return sheetOpen; }
 
+  applyTheme(readTheme(), false);
   applyDensity(readDensity(), false);
   applyFontScale(readFontScale(), false);
 
@@ -322,7 +354,7 @@
 
   window.__agControlSheet = {
     installed: true, open: openSheet, close: closeSheet, toggle: toggleSheet,
-    isOpen: isOpen, refreshStatus: refreshStatus, getPrefs: getPrefs
+    isOpen: isOpen, refreshStatus: refreshStatus, getPrefs: getPrefs, setTheme: function (s) { var r = applyTheme(s, true); syncControls(); return r; }
   };
 
   if (!window.__AG_BACK_SYNC__) {

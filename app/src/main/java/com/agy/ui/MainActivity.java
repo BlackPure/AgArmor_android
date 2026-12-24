@@ -142,6 +142,7 @@ public class MainActivity extends Activity
 
         themeManager = new ThemeManager(this);
         themeManager.applyToActivity(this);
+        themeManager.applyLauncherIcon();
 
 
         oauthManager = new OAuthManager();
@@ -349,13 +350,16 @@ public class MainActivity extends Activity
 
     private void refreshTheme() {
         ThemeRefresher.refresh(this, themeManager, rootLayout, splash, webViewHost);
-        if (themeManager != null) {
-            com.agy.theme.LauncherIconSwitcher.scheduleSwitch(themeManager.isDark());
-        }
+        boolean dark = themeManager == null || themeManager.isDark();
+        String resolved = dark ? "dark" : "light";
+        String skin = themeManager != null ? themeManager.getAccent() : "dark";
+        com.agy.theme.LauncherIconSwitcher.scheduleSwitch(dark);
         if (webViewHost != null && webViewHost.getWebView() != null) {
-            String resolved = themeManager != null ? themeManager.getTheme() : "light";
             webViewHost.getWebView().evaluateJavascript(
-                    "window.__AG_RESOLVED_THEME__='" + resolved + "'; window.__agOnSystemThemeChanged && window.__agOnSystemThemeChanged();", null);
+                    "window.__AG_RESOLVED_THEME__=" + org.json.JSONObject.quote(resolved)
+                            + ";window.__AG_HOST_SKIN__=" + org.json.JSONObject.quote(skin)
+                            + ";window.__agOnSystemThemeChanged && window.__agOnSystemThemeChanged();",
+                    null);
         }
     }
 
